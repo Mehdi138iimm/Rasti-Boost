@@ -1,0 +1,8 @@
+{
+  "name": "Desktop (monitor only)",
+  "mode": "safe",
+  "targets": [],
+  "overlays": [],
+  "auto_apply": false,
+  "notes": "Safe mode never changes anything. Useful when you only want telemetry, warnings and benchmarks."
+}

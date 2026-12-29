@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-ink-950: #05070f;
+  --color-ink-900: #080b16;
+  --color-ink-850: #0c1120;
+  --color-ink-800: #111829;
+  --color-ink-750: #161e33;
+  --color-ink-700: #1d2740;
+  --color-ink-600: #2a3556;
+  --color-ink-500: #3b4770;
+
+  --color-neon-400: #38bdf8;
+  --color-neon-500: #0ea5e9;
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #8b5cf6;
+
+  --color-good: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+
+  --font-sans: "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 600px at 85% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(56, 189, 248, 0.14), transparent 55%), #05070f;
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Numeric cells should always read left-to-right, even in RTL layout. */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #232d4a;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #33406b;
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(17, 24, 41, 0.92), rgba(10, 14, 26, 0.92));
+  border: 1px solid rgba(42, 53, 86, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+.glow-accent {
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 32px -8px rgba(56, 189, 248, 0.55);
+}
+
+.row-hover:hover {
+  background: rgba(42, 53, 86, 0.28);
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-in {
+  animation: fade-in 0.18s ease-out;
+}
+
+input[type="range"] {
+  accent-color: #38bdf8;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+}
+
+select option {
+  background: #0c1120;
+  color: #e2e8f0;
+}

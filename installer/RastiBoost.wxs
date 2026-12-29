@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="RASTI BOOST"
+           Language="1033"
+           Codepage="1256"
+           Version="0.1.0"
+           Manufacturer="RASTI BOOST"
+           UpgradeCode="7B3E2F6A-5C41-4C1E-9D2B-8A6F1E4C9B20">
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perUser"
+             Platform="x64"
+             Description="RASTI BOOST - Smart Gaming Resource Optimizer"
+             Comments="Standalone offline Windows desktop optimizer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RASTI BOOST is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="D:\rustiboost\rasti-boost\src-tauri\icons\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Smart Gaming Resource Optimizer (Standalone, Offline)" />
+    <Property Id="ARPURLINFOABOUT" Value="RASTI BOOST" />
+    <Property Id="ROOTDRIVE" Value="D:\" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="INSTALLDIR" Name="RastiBoost" />
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="RASTI BOOST" />
+      </Directory>
+      <Directory Id="DesktopFolder" Name="Desktop" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="MainExecutable" Guid="3D7E8A11-9C24-4E6B-B8F2-1A5C7D9E3F01" Win64="yes">
+        <File Id="RastiBoostExe" Name="RastiBoost.exe"
+              Source="D:\rustiboost\rasti-boost\target\x86_64-pc-windows-gnullvm\release\rasti-boost.exe"
+              KeyPath="yes" />
+      </Component>
+      <Component Id="WebView2Loader" Guid="6A1B9C22-7D35-4F8C-A9E3-2B6D8E0F4A02" Win64="yes">
+        <File Id="WebView2LoaderDll" Name="WebView2Loader.dll"
+              Source="D:\rustiboost\rasti-boost\target\x86_64-pc-windows-gnullvm\release\WebView2Loader.dll"
+              KeyPath="yes" />
+      </Component>
+      <Component Id="AppIconComponent" Guid="9C2D0E33-8E46-4A9D-B0F4-3C7E9F1A5B03" Win64="yes">
+        <File Id="AppIconFile" Name="icon.ico"
+              Source="D:\rustiboost\rasti-boost\src-tauri\icons\icon.ico"
+              KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcuts" Guid="1E3F4A44-9F57-4B0E-81A5-4D8F0A2B6C04">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="RASTI BOOST"
+                  Description="Smart Gaming Resource Optimizer"
+                  Target="[INSTALLDIR]RastiBoost.exe"
+                  WorkingDirectory="INSTALLDIR"
+                  Icon="AppIcon" />
+        <Shortcut Id="UninstallShortcut"
+                  Name="Uninstall RASTI BOOST"
+                  Description="Uninstall RASTI BOOST"
+                  Target="[SystemFolder]msiexec.exe"
+                  Arguments="/x [ProductCode]" />
+        <RemoveFolder Id="RemoveProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\RASTI BOOST" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="5F4A6B55-A068-4C1F-92B6-5E9A1B3C7D05">
+        <Shortcut Id="DesktopShortcutLink"
+                  Name="RASTI BOOST"
+                  Description="Smart Gaming Resource Optimizer"
+                  Target="[INSTALLDIR]RastiBoost.exe"
+                  WorkingDirectory="INSTALLDIR"
+                  Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\RASTI BOOST" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="MainFeature" Title="RASTI BOOST" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="WebView2Loader" />
+      <ComponentRef Id="AppIconComponent" />
+      <ComponentRef Id="StartMenuShortcuts" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+  </Product>
+</Wix>

@@ -1,0 +1,88 @@
+RASTI BOOST 0.1.0 — HARDWARE AND ENVIRONMENT REPORT
+====================================================
+Date: 2026-12-25 (local time zone UTC+03:30)
+Machine name: MEHDI138
+
+OPERATING SYSTEM
+----------------
+Caption:        Microsoft Windows 11 Pro
+Version:        10.0.26300
+Build:          26300
+Architecture:   64-bit
+
+MOTHERBOARD / FIRMWARE
+----------------------
+BaseBoard manufacturer: ASRock
+BaseBoard product:      H110 Pro BTC+
+BIOS vendor:            American Megatrends Inc.
+BIOS version:           P1.60
+BIOS release date:      2018-03-23
+System manufacturer/model fields: "To Be Filled By O.E.M." (not populated by firmware)
+
+PROCESSOR
+---------
+Name: Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz
+Physical cores: 4
+Logical processors: 4
+Max clock speed (WMI): 3201 MHz
+
+MEMORY
+------
+Total physical memory (Win32_ComputerSystem): 17,136,254,976 bytes = 15.96 GiB
+Operating system visible memory: approximately 16,384 MB (dxdiag: 16,342 MB available to OS)
+Installed module(s):
+  - BANK 0 / ChannelA-DIMM0: Micron CB16GU3200.C8FT, 17,179,869,184 bytes (16 GiB), 2133 MHz configured
+
+GRAPHICS
+--------
+Windows WMI (Win32_VideoController):
+  Name:          Radeon RX 580 Series
+  AdapterRAM:    4,293,918,720 bytes = 4.00 GiB (32-bit WMI field limitation)
+  Chip:          AMD Radeon Graphics Processor (0x67DF)
+  Driver:        31.0.21927.6001
+  PNPDeviceID:   PCI\VEN_1002&DEV_67DF&SUBSYS_C5801682&REV_E7\4&25438C51&0&0008
+  Status:        OK
+
+DirectX Diagnostic Tool (dxdiag):
+  Card name:        Radeon RX 580 Series
+  Manufacturer:     Advanced Micro Devices, Inc.
+  Dedicated Memory: 8170 MB
+  Shared Memory:    8171 MB
+  Display Memory:   16342 MB
+  Current Mode:     1920 x 1080 (32 bit) (60Hz)
+  Driver Version:   31.0.21927.6001
+
+Difference / honesty note:
+  WMI reports 4.00 GiB for AdapterRAM, while dxdiag reports 8170 MB dedicated memory.
+  The WMI value is consistent with the well-known 32-bit AdapterRAM field limit and is
+  not evidence of a 4 GB card. The exact board partner (e.g. XFX) was not independently
+  verified from firmware or a physical inspection; dxdiag confirms an 8 GB-class RX 580.
+
+STORAGE
+-------
+Physical disk (Win32_DiskDrive):
+  Model:         Lexar SSD NS100 512GB
+  Size:          512,105,932,800 bytes = 476.94 GiB
+  InterfaceType: SCSI (as reported by WMI)
+  MediaType:     Fixed hard disk media
+
+Logical partitions (Win32_LogicalDisk, free space at query time):
+  C:  NTFS   100.00 GB total,  37.39 GB free
+  D:  NTFS   187.93 GB total, 118.54 GB free
+  E:  NTFS   187.93 GB total,  52.13 GB free
+
+WEBVIEW2 RUNTIME
+----------------
+Installed Evergreen Runtime version: 159.0.4402.78
+Bundled in release: No (system prerequisite)
+
+GAME USED FOR LIVE BENCHMARK
+----------------------------
+Name:       SCRAPSCRAP
+Executable: D:\Game\SCRAPSCRAP\scrapscrap.exe
+Other installed games were not included in the final benchmark.
+
+NOTES
+-----
+- All values above were read from Windows CIM/WMI, registry, or dxdiag on the test machine.
+- Free disk space and background process load naturally vary over time.

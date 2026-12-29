@@ -1,0 +1,8 @@
+{
+  "name": "CS2 Competitive",
+  "mode": "balanced",
+  "targets": ["chrome.exe", "Telegram.exe", "OneDrive.exe", "Discord.exe"],
+  "overlays": ["discord", "xbox_game_bar"],
+  "auto_apply": true,
+  "notes": "Lowers approved background apps while Counter-Strike 2 is running. Discord overlay helpers are managed; voice stays connected."
+}

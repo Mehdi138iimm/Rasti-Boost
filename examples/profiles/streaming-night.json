@@ -1,0 +1,8 @@
+{
+  "name": "Streaming Night",
+  "mode": "advanced",
+  "targets": ["chrome.exe", "Telegram.exe", "OneDrive.exe", "Spotify.exe"],
+  "overlays": ["xbox_game_bar"],
+  "auto_apply": false,
+  "notes": "OBS is intentionally NOT a target: closing or lowering it would hurt the stream. Only non-streaming background apps are managed."
+}

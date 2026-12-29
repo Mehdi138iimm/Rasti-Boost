@@ -1,0 +1,28 @@
+[package]
+name = "rasti-boost"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "RASTI BOOST - Smart Gaming Resource Optimizer"
+
+[lib]
+name = "rasti_boost_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Embed the built frontend (dist/) into the executable instead of connecting to
+# the dev server (http://127.0.0.1:5173). Required for offline/standalone builds.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+rasti-core = { path = "../crates/rasti-core" }

@@ -1,0 +1,10 @@
+﻿{
+    "MeasuredAt":  "2026-12-25T17:22:32.5660551+03:30",
+    "WaitBeforeMeasureSeconds":  14,
+    "SampleWindowSeconds":  3,
+    "RootProcessWsMB":  37.2,
+    "ProcessTreeWsMB":  403.4,
+    "ProcessTreeCpuPctOfTotal":  8.59,
+    "ProcessTreeCount":  7,
+    "Title":  "RASTI BOOST — Smart Gaming Resource Optimizer"
+}

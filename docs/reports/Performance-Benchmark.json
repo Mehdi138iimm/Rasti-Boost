@@ -1,0 +1,69 @@
+﻿{
+    "Application":  "RASTI BOOST",
+    "Version":  "0.1.0",
+    "TestedAt":  "2026-12-25T17:20:45.7740366+03:30",
+    "Machine":  {
+                    "Cores":  4,
+                    "OS":  "Windows 11 Pro x64 (10.0.26300)",
+                    "RAM_GB":  15.96,
+                    "LogicalProcessors":  4,
+                    "GPU_WMI":  "Radeon RX 580 Series",
+                    "CPU":  "Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz"
+                },
+    "Game":  {
+                 "Executable":  "D:\\Game\\SCRAPSCRAP\\scrapscrap.exe",
+                 "Name":  "SCRAPSCRAP"
+             },
+    "Rounds":  3,
+    "SamplesPerRound":  6,
+    "FPS_Available":  false,
+    "FPS_Note":  "No frame-capture source (PresentMon/ETW/RTSS automation) is connected; FPS and 1% low FPS were not measured.",
+    "AppClosedIdle":  {
+                          "AvgTotalCpuPct":  35.04,
+                          "AvgFreeRamMB":  8421.9,
+                          "AvgProcessCount":  226,
+                          "AvgCpuPerfPct":  78.99
+                      },
+    "AppOpenIdle":  {
+                        "AppTreeWsMB":  392.24,
+                        "AvgProcessCount":  234,
+                        "AvgCpuPerfPct":  74.99,
+                        "AvgTotalCpuPct":  23.95,
+                        "AppTreeCpuPct":  12.5,
+                        "AvgFreeRamMB":  8305.95
+                    },
+    "GameBefore":  {
+                       "AvgFreeRamMB":  6745.81,
+                       "AvgUsedRamMB":  9596.59,
+                       "AvgGameWsMB":  1858.82,
+                       "AvgProcessCount":  231.06,
+                       "AvgTotalCpuPct":  72.93,
+                       "AvgCpuPerfPct":  102.54
+                   },
+    "GameAfter":  {
+                      "AppTreeDuringGameCpuPct":  8.42,
+                      "AvgCpuPerfPct":  103.81,
+                      "AvgAppTreeWsMB":  425.53,
+                      "AvgProcessCount":  236.44,
+                      "AvgGameWsMB":  2308.74,
+                      "AvgUsedRamMB":  10183.66,
+                      "AvgTotalCpuPct":  64.31,
+                      "AvgFreeRamMB":  6158.74,
+                      "AppTreeDuringGameWsMB":  420.87
+                  },
+    "Delta":  {
+                  "CpuPerfPctChange":  1.27,
+                  "TotalCpuPctChange":  -8.62,
+                  "FreeRamMBChange":  -587.07,
+                  "GameWsMBChangePct":  24.2,
+                  "ProcessCountChange":  5.38,
+                  "CpuPerfPctRelativeChange":  1.24
+              },
+    "MeasurementNotes":  [
+                             "All values are from one controlled run on 2026-12-25 with 4 idle samples, 4 app-open idle samples, and 3 rounds x 6 samples before/after for SCRAPSCRAP.",
+                             "Power plan was verified as High performance during every game round and Balanced after each game exit.",
+                             "AppTreeDuringGameWsMB and AppTreeDuringGameCpuPct were computed from the three per-round app process-tree measurements recorded by the same benchmark script.",
+                             "Free RAM decreased after enabling RASTI BOOST; no RAM reduction was observed in this experiment.",
+                             "FPS, 1% low FPS, and frame time were not measured because no frame-capture source is connected."
+                         ]
+}

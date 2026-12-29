@@ -1,0 +1,162 @@
+RASTI BOOST 0.1.0 — APPLICATION, INSTALLER, AND BENCHMARK TEST REPORT
+====================================================================
+Date: 2026-12-25 (UTC+03:30)
+Test machine: Intel Core i5-6500 (4C/4T), 15.96 GiB RAM, Radeon RX 580 8 GB-class
+              (dxdiag dedicated 8170 MB; WMI AdapterRAM reports 4 GiB), Windows 11 Pro 10.0.26300 x64
+Game: SCRAPSCRAP, D:\Game\SCRAPSCRAP\scrapscrap.exe
+
+STATUS KEY
+----------
+COMPLETED AND VERIFIED      tested and observed directly
+IMPLEMENTED BUT NOT VERIFIED  code exists / unit-tested, but no end-to-end live verification
+FAILED                      tested and did not achieve the intended result
+NOT SUPPORTED               intentionally absent or no mechanism in this build
+NOT TESTED                  no direct test performed
+
+1. BUILD AND ARTIFACT CHECKS
+----------------------------
+[COMPLETED AND VERIFIED]
+- Release EXE: D:\RastiBoost\RastiBoost.exe
+  Bytes: 15,796,224 (15.064 MiB), built 2026-12-25 17:11:07 local.
+  PE Subsystem = 2 (WINDOWS_GUI), so no console window.
+- Frontend build command "npm run build" (tsc --noEmit && vite build) succeeded.
+- Release build with embedded UI (custom-protocol) launched and displayed the
+  Persian RTL dashboard; window title "RASTI BOOST - Smart Gaming Resource Optimizer".
+- cargo test -p rasti-core: 53 passed, 0 failed (includes 2 power_plan tests).
+
+2. INSTALLERS AND PORTABLE PACKAGE
+----------------------------------
+[COMPLETED AND VERIFIED]
+NSIS Setup:
+- Artifact: RastiBoost-Setup-x64.exe, 3,866,852 bytes (3.688 MiB).
+- Silent install "/S /D=D:\RastiBoost" exit code 0.
+- Installed files: RastiBoost.exe, WebView2Loader.dll, icon.ico, Uninstall.exe, data\.
+- Silent uninstall exit code 0; shortcuts and program files removed; data\rasti.db preserved.
+- Final Setup reinstalled to D:\RastiBoost (exit code 0); this installation was
+  used for the final benchmark run.
+
+MSI (WiX 3.14.1):
+- Artifact: RastiBoost-x64.msi, 5,259,264 bytes (5.016 MiB), per-user x64.
+- ProductCode: {E5B77C09-1442-477C-9409-C2BFF80B1C93}, version 0.1.0.
+- Install "msiexec /i ... /qn ROOTDRIVE=D:\" exit code 0.
+- Files installed in D:\RastiBoost; Desktop shortcut = True; Start Menu shortcut = True.
+- Product registered in HKCU Uninstall with DisplayName "RASTI BOOST", version 0.1.0.
+- Launch from D:\RastiBoost: process alive, correct window title, working set root ~36.5 MB,
+  WebView2 profile at D:\RastiBoost\data\webview2\EBWebView.
+- MSI uninstall exit code 0; shortcuts removed; data\rasti.db preserved.
+
+Portable:
+- Artifact: Portable\RastiBoost-Portable-x64.zip, 5,146,386 bytes (4.908 MiB).
+- Extracted into a fresh folder; launch alive with correct title.
+- Data and WebView2 profile created inside the portable folder:
+  <extracted>\RastiBoost-Portable\data\webview2\EBWebView.
+- portable.flag present beside the EXE.
+
+Code signing:
+- [NOT SUPPORTED] No Authenticode certificate was available; all EXEs/MSI are unsigned.
+
+3. OFFLINE / NETWORK CHECKS
+---------------------------
+- [COMPLETED AND VERIFIED] UI loads from embedded assets without a local 127.0.0.1 dev server.
+- [FAILED / NOT ACHIEVED] Strict zero external TCP connections. In longer observation,
+  the WebView2 Runtime main browser process opened 2 persistent HTTPS connections to
+  Microsoft Azure endpoints after about 9 seconds. Details and IPs are in
+  Offline-Test-Report.txt. An earlier short "0 connections" sample was not stable and
+  is superseded.
+- [NOT TESTED] Network adapters disabled / airplane mode; firewall-blocked run.
+
+4. REAL GAME BENCHMARK
+----------------------
+TestedAt: 2026-12-25T17:20:45.7740366+03:30
+Design: one controlled run; 4 APP_CLOSED_IDLE samples, 4 APP_OPEN_IDLE samples,
+3 rounds x 6 samples GAME_BEFORE, 3 rounds x 6 samples GAME_AFTER. Total 44 raw rows.
+Raw files: Performance-Benchmark.csv and Performance-Benchmark.json.
+
+Power plan behavior (observed via powercfg):
+- Before game: Balanced.
+- During each of the 3 after-game rounds: High performance.
+- After each game exit: Balanced (automatic restore verified in all 3 rounds).
+- At end of run: Balanced.
+
+Measured averages:
+  Metric                                      BEFORE          AFTER           CHANGE
+  % Processor Performance                     102.54%         103.81%         +1.27 percentage points (+1.24% relative)
+  Total CPU utilization                       72.93%          64.31%          -8.62 percentage points
+  Free physical RAM                           6745.81 MB      6158.74 MB      -587.07 MB
+  Used physical RAM                           9596.59 MB      10183.66 MB     +587.07 MB
+  Game working set (SCRAPSCRAP)               1858.82 MB      2308.74 MB      +24.20%
+  Process count                               231.06          236.44          +5.38
+  RASTI BOOST process-tree working set        (app closed)    425.53 MB       overhead
+  RASTI BOOST process tree during game        (app closed)    420.87 MB       overhead
+  RASTI BOOST process tree CPU during game    (app closed)    8.42% of total  overhead
+  FPS / 1% Low FPS / Frame Time               NOT MEASURED    NOT MEASURED    no frame-capture source
+
+App-open idle (benchmark, measured about 6 s after launch):
+  Process-tree working set: 392.24 MB; process-tree CPU: 12.5% of total; 7 processes.
+Warm idle (separate check, 14 s after launch, 3 s CPU window; App-Idle-Overhead.json):
+  Root process RastiBoost.exe working set: 37.2 MB.
+  Full process tree (7 processes, including WebView2): 403.4 MB.
+  Process-tree CPU: 8.59% of total (on 4 logical processors).
+
+Honest interpretation:
+- Automatic game detection and reversible power-plan switching worked in all rounds.
+- The +1.27 percentage-point difference in Processor Performance is small and the
+  benchmark did not measure FPS, so it is not evidence of a verified frame-rate gain.
+- No RAM saving was observed. Free RAM was lower in the AFTER phase; average app-tree
+  overhead plus higher game working set explains the direction of the difference
+  (exact causality is not separable in this run).
+- The lower total CPU figure in AFTER is treated as workload/run variation, not as a
+  performance benefit, because game scene/workload was not externally instrumented.
+- The app process tree itself has significant overhead on this 4-thread machine.
+
+5. FEATURE STATUS MATRIX
+------------------------
+[COMPLETED AND VERIFIED]
+- Embedded release UI launch without dev server; PE GUI subsystem; 53/53 unit tests.
+- NSIS build/install/uninstall with data preservation.
+- MSI build/install/launch/uninstall with data preservation.
+- Portable ZIP build, extraction, launch, local data redirection.
+- Automatic SCRAPSCRAP detection, power-plan switch to High performance, restoration to Balanced.
+- Default Balanced configuration is present (auto_optimize=false, require_approval=true).
+
+[IMPLEMENTED BUT NOT VERIFIED]
+- End-to-end automatic priority lowering in a live game session: default config has
+  auto_optimize=false and require_approval=true, so the live benchmark only exercised
+  power-plan switching. Priority planning, journaling, and restoration are covered by
+  unit/code tests, not by a live UI session.
+- Crash/reboot recovery of power_plan.restore after a real unexpected process kill:
+  startup restore code exists, but no live crash-recovery test was performed.
+- System Tray exit restoration path and manual Apply Plan UI actions were not
+  individually exercised in the final installed build.
+- GPU/thermal live telemetry correctness on this hardware (thermal sensors not verified).
+- Individual UI switching of Safe, Balanced, and Advanced modes and manual monitoring toggle.
+
+[FAILED]
+- Strict zero external network connections: WebView2 Runtime makes 2 persistent HTTPS
+  connections to Microsoft Azure endpoints after ~9 s (see Offline-Test-Report.txt).
+
+[NOT SUPPORTED]
+- Forced RAM cleaning / EmptyWorkingSet (intentionally rejected).
+- Hard CPU rate quota (Job Object) for pre-existing third-party processes.
+- Global automatic enable/disable of third-party game overlays.
+- REALTIME priority class (explicitly rejected by code).
+- Authenticode code signing of binaries (no certificate).
+- Bundled WebView2 Evergreen Runtime installer.
+- Private fixed-version WebView2 runtime with per-copy firewall lock.
+
+[NOT TESTED]
+- FPS, 1% Low FPS, frame time.
+- Multi-game benchmark (only SCRAPSCRAP was tested; other installed games untested).
+- Heavy background workload (browser/Discord/updater) scenario.
+- Network adapter disabled / firewall-blocked offline launch.
+- Windows 10, other CPU/GPU/RAM configurations, non-default Windows user profiles.
+- Long-duration soak test beyond the benchmark session.
+- MSI installation on a machine without drive D:.
+
+6. ARTIFACT PATHS
+-----------------
+- Installers: RASTI-BOOST-RELEASE\RastiBoost-Setup-x64.exe, RASTI-BOOST-RELEASE\RastiBoost-x64.msi
+- Portable: RASTI-BOOST-RELEASE\Portable\RastiBoost-Portable-x64.zip
+- Benchmark: RASTI-BOOST-RELEASE\Testing\Performance-Benchmark.csv / .json
+- Overhead: RASTI-BOOST-RELEASE\Testing\App-Idle-Overhead.json
+- Network: RASTI-BOOST-RELEASE\Testing\Offline-Test-Report.txt

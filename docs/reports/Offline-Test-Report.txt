@@ -1,0 +1,99 @@
+RASTI BOOST 0.1.0 — LOCAL/EMBEDDED UI AND NETWORK OBSERVATION REPORT
+===================================================================
+Date: 2026-12-25 (UTC+03:30)
+Binary under test: D:\RastiBoost\RastiBoost.exe (15,796,224 bytes, release build)
+Runtime: Microsoft Edge WebView2 Evergreen 159.0.4402.78
+Network condition during test: machine had normal internet connectivity
+
+1. PURPOSE
+----------
+This test checked whether the release connects to a local development server,
+whether a console window is required, where WebView2 stores its data, and what
+outbound TCP connections exist inside the RASTI BOOST process tree.
+
+2. WHAT WAS VERIFIED
+--------------------
+PASS  Embedded assets: the release was built with Tauri feature
+      "custom-protocol" (default feature in src-tauri/Cargo.toml), so the UI is
+      loaded from embedded dist/ assets rather than http://127.0.0.1:5173.
+PASS  No local dev server or external browser is launched; the window is owned
+      by RastiBoost.exe with title:
+      "RASTI BOOST - Smart Gaming Resource Optimizer".
+PASS  PE subsystem of the release EXE is 2 (WINDOWS_GUI); no console window.
+PASS  WebView2 user-data directory is local and on D: in the installed build:
+      --user-data-dir="D:\RastiBoost\data\webview2\EBWebView"
+PASS  Persian/RTL dashboard rendered correctly in an earlier screenshot captured
+      after the network-hardening build was launched (screenshot copied to
+      Testing/Screenshots/Dashboard-Offline.png).
+PASS  Portable build stored WebView2 data inside the portable folder:
+      <extracted>\RastiBoost-Portable\data\webview2\EBWebView
+
+Applied browser arguments (in src-tauri/tauri.conf.json):
+  --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection
+  --disable-background-networking
+  --disable-component-update
+  --disable-domain-reliability
+  --disable-sync
+  --no-pings
+  --disable-breakpad
+  --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE *.localhost, EXCLUDE localhost"
+
+3. NETWORK OBSERVATION — IMPORTANT CORRECTION
+---------------------------------------------
+An earlier short sample (taken shortly after launch) showed 0 established TCP
+connections. That result was NOT stable and is superseded by the following
+longer observation of the final installed build.
+
+Timeline, launch A (observed every 3 seconds):
+  t+3s:   0 established TCP connections in the application process tree
+  t+6s:   0 established TCP connections in the application process tree
+  t+9s:   2 established TCP connections
+  t+12s:  2 established TCP connections
+  t+15s:  2 established TCP connections
+  t+18s:  2 established TCP connections
+
+Owner and endpoints for launch A:
+  Process: msedgewebview2.exe, main browser process (no --type= argument),
+           child of RastiBoost.exe, using the D:\RastiBoost\data\webview2\EBWebView profile.
+  Remote:  40.98.16.134:443 (two connections from different local ephemeral ports)
+  ipinfo:  40.98.16.134, Gävle, Sweden, org AS8075 Microsoft Corporation
+
+Launch B used the same installed EXE plus an environment-variable override:
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msOneAuthWAM,msImplicitSignin,... (28-feature list from public WebView2Feedback issue #5760)"
+  t+3s and t+6s: 0 established connections
+  t+9s through t+24s: 2 established connections
+  Remote: 40.104.62.162:443 (ipinfo: Microsoft Corporation, AS8075, Gävle, Sweden)
+
+Interpretation:
+  - The connections are owned by the WebView2 Runtime browser process itself.
+  - They are not controlled by the application's own Rust/TypeScript code; the
+    app UI is local. The persistent two-connection pattern matches public reports
+    describing WebView2 Runtime's own diagnostic data client, which bypasses
+    Chromium's network stack and is therefore not stopped by Chromium flags such
+    as --disable-background-networking or --host-resolver-rules.
+  - This test did not capture a packet-level server hostname or ETW trace, so the
+    exact Microsoft service behind these IPs is not independently identified here.
+  - Adding a larger --disable-features list for sign-in/SSO features did not stop
+    the connections in this test.
+
+4. STATUS
+---------
+FAILED / NOT ACHIEVED: strict "zero external network connections" for the
+WebView2-based UI in version 0.1.0. The release does not claim zero network
+connections.
+
+NOT TESTED:
+  - Launching with all network adapters disabled or the machine in airplane mode.
+  - A firewall-blocked run.
+  - ETW/packet-capture attribution of the remote hostname.
+  - A private fixed-version WebView2 runtime with a per-copy firewall rule.
+
+5. PRACTICAL MEANING
+--------------------
+The application UI and data are local, no online account, cloud service, CDN, or
+remote font is used, and no internet access is needed for the UI to load. The
+remaining two HTTPS connections originate inside the Microsoft WebView2 Runtime
+process. For an environment that requires provably zero network traffic, the
+developer would need to ship a separate fixed-version WebView2 runtime and block
+that private copy's msedgewebview2.exe with a firewall rule (or use a different
+UI renderer). This is listed as future work, not as a completed feature.

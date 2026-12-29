@@ -1,0 +1,20 @@
+# Example RASTI BOOST Cargo configuration for the portable llvm-mingw toolchain.
+#
+# Copy this file to `.cargo/config.toml` and adjust the paths if you want to
+# build with the `x86_64-pc-windows-gnullvm` target instead of MSVC.
+# If you build with the standard MSVC toolchain (recommended for release
+# installers), you do not need this file at all.
+#
+# The real `.cargo/config.toml` is ignored by git because it contains
+# machine-specific absolute paths.
+
+[build]
+target = "x86_64-pc-windows-gnullvm"
+
+[target.x86_64-pc-windows-gnullvm]
+linker = "D:/rustiboost/.tools/llvm-mingw/bin/x86_64-w64-mingw32-clang.exe"
+ar = "D:/rustiboost/.tools/llvm-mingw/bin/llvm-ar.exe"
+
+[env]
+CC_x86_64_pc_windows_gnullvm = "D:/rustiboost/.tools/llvm-mingw/bin/x86_64-w64-mingw32-clang.exe"
+AR_x86_64_pc_windows_gnullvm = "D:/rustiboost/.tools/llvm-mingw/bin/llvm-ar.exe"

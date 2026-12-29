@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<title>گزارش قبل و بعد SCRAPSCRAP — RASTI BOOST</title>
+<style>
+@page { size: A4; margin: 12mm 10mm 12mm 10mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #ffffff; }
+body { font-family: Tahoma, "Segoe UI", sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.9; }
+.page { max-width: 1040px; margin: 0 auto; padding: 22px 26px 30px 26px; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero { background: linear-gradient(135deg, #0f2a4a 0%, #1e3a5f 60%, #2b5a8c 100%); color: #ffffff; border-radius: 14px; padding: 22px 26px 20px 26px; margin-bottom: 14px; }
+.hero .badge { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 2px 12px; font-size: 9pt; margin-bottom: 8px; }
+.hero h1 { margin: 0 0 6px 0; font-size: 21pt; line-height: 1.55; font-weight: bold; }
+.hero .sub { margin: 0; font-size: 10pt; color: #dbeafe; }
+.meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.meta { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; }
+.meta .k { font-size: 8.5pt; color: #64748b; }
+.meta .v { font-size: 9.5pt; font-weight: bold; color: #0f172a; line-height: 1.6; }
+h2.sec { font-size: 14pt; color: #1e3a5f; margin: 20px 0 9px 0; padding-bottom: 4px; border-bottom: 2px solid #cbd5e1; page-break-after: avoid; }
+h2.sec .n { display: inline-block; background: #1e3a5f; color: #fff; font-size: 9pt; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 6px; margin-left: 6px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.kpi { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px 9px 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(15,23,42,.05); page-break-inside: avoid; }
+.kpi .t { font-size: 9.2pt; font-weight: bold; color: #334155; margin-bottom: 5px; min-height: 30px; }
+.kpi .vals { display: flex; align-items: center; justify-content: space-between; gap: 4px; background: #f8fafc; border-radius: 8px; padding: 5px 8px; }
+.kpi .kv { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.kpi .kv .l { font-size: 8pt; color: #64748b; }
+.kpi .kv b { font-size: 12.5pt; color: #0f172a; }
+.kpi .arrow { color: #94a3b8; font-size: 12pt; font-weight: bold; }
+.kpi .delta { display: inline-block; margin-top: 6px; font-size: 9pt; font-weight: bold; border-radius: 999px; padding: 1px 10px; }
+.delta.neutral { background: #e0f2fe; color: #075985; }
+.delta.bad { background: #fee2e2; color: #991b1b; }
+.delta.gray { background: #e2e8f0; color: #334155; }
+.kpi .note { font-size: 8.3pt; color: #64748b; margin-top: 5px; line-height: 1.7; }
+.cmp { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px 8px 14px; background: #ffffff; }
+.cmp-row { margin-bottom: 9px; page-break-inside: avoid; }
+.cmp-label { font-size: 9.3pt; font-weight: bold; color: #334155; margin-bottom: 3px; }
+.cmp-label .unit { font-weight: normal; color: #64748b; font-size: 8.3pt; }
+.bar-line { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; }
+.bar-tag { width: 28px; font-size: 8.4pt; color: #64748b; text-align: left; flex: none; }
+.bar-track { flex: 1; height: 13px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
+.bar { height: 100%; border-radius: 4px; }
+.bar.b { background: #3b82f6; }
+.bar.a { background: #f97316; }
+.bar-val { width: 78px; font-size: 8.8pt; font-weight: bold; color: #0f172a; flex: none; }
+.legend { font-size: 8.6pt; color: #64748b; margin-top: 2px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; vertical-align: -1px; }
+.panel { border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px 4px 10px; margin-bottom: 9px; background: #ffffff; page-break-inside: avoid; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 2px 4px; }
+.panel-title { font-size: 9.8pt; font-weight: bold; color: #1e3a5f; }
+.panel-unit { font-size: 8.4pt; color: #64748b; }
+table.rounds { width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.7; page-break-inside: avoid; }
+table.rounds th { background: #1e3a5f; color: #fff; padding: 4px 5px; border: 1px solid #94a3b8; }
+table.rounds td { padding: 3px 5px; border: 1px solid #cbd5e1; text-align: center; }
+table.rounds tr.grp td { font-weight: bold; text-align: right; padding: 3px 8px; }
+table.rounds tr.grp.b td { background: #dbeafe; color: #1e40af; }
+table.rounds tr.grp.a td { background: #ffedd5; color: #9a3412; }
+table.rounds tbody tr:nth-child(odd) td { background: #ffffff; }
+.plan-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 9px; }
+.plan-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; background: #f8fafc; page-break-inside: avoid; }
+.plan-card .tag { font-size: 9pt; font-weight: bold; color: #334155; margin-bottom: 5px; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 12px; font-size: 9pt; font-weight: bold; margin: 2px 0; }
+.pill.bal { background: #e2e8f0; color: #334155; }
+.pill.hp { background: #dcfce7; color: #166534; }
+.pill.ok { background: #bbf7d0; color: #14532d; }
+.plan-note { font-size: 8.5pt; color: #64748b; line-height: 1.75; }
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 8.7pt; }
+.flow .fa-arrow { color: #64748b; }
+.oh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.oh { border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 11px; background: #ffffff; page-break-inside: avoid; }
+.oh .t { font-size: 9pt; font-weight: bold; color: #334155; margin-bottom: 4px; }
+.oh .big { font-size: 14pt; font-weight: bold; color: #0f172a; }
+.oh .row { display: flex; justify-content: space-between; font-size: 8.6pt; color: #475569; border-top: 1px dashed #e2e8f0; padding-top: 3px; margin-top: 3px; }
+.oh .row b { color: #0f172a; }
+.shot { border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; background: #f8fafc; page-break-inside: avoid; }
+.shot img { width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; display: block; }
+.cap { font-size: 8.6pt; color: #64748b; margin: 6px 4px 2px 4px; line-height: 1.75; }
+.verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.vbox { border-radius: 12px; padding: 9px 12px; page-break-inside: avoid; border: 1px solid #e2e8f0; }
+.vbox h3 { margin: 0 0 4px 0; font-size: 9.6pt; }
+.vbox ul { margin: 0; padding-right: 16px; font-size: 8.8pt; line-height: 1.85; }
+.vbox.ok { background: #f0fdf4; border-color: #bbf7d0; } .vbox.ok h3 { color: #166534; }
+.vbox.no { background: #fef2f2; border-color: #fecaca; } .vbox.no h3 { color: #991b1b; }
+.vbox.nt { background: #f8fafc; border-color: #e2e8f0; } .vbox.nt h3 { color: #334155; }
+.vbox.mix { background: #eff6ff; border-color: #bfdbfe; } .vbox.mix h3 { color: #1e40af; }
+.foot { margin-top: 16px; border-top: 1px solid #cbd5e1; padding-top: 7px; font-size: 8.2pt; color: #64748b; line-height: 1.8; }
+.callout { background: #fff7ed; border-right: 4px solid #f97316; border-radius: 8px; padding: 7px 11px; font-size: 9.2pt; color: #7c2d12; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="hero">
+  <div class="badge">گزارش آزمون واقعی • RASTI BOOST 0.1.0 • ۲۵ دسامبر ۲۰۲۶</div>
+  <h1>SCRAPSCRAP: قبل و بعد از RASTI BOOST</h1>
+  <p class="sub">گزارش تصویری بنچمارک سه‌نوبته روی بازی SCRAPSCRAP — همهٔ اعداد از فایل خام <span class="num">Performance-Benchmark.csv</span> (۴۴ ردیف) استخراج شده‌اند.</p>
+</header>
+<div class="meta-grid">
+  <div class="meta"><div class="k">سیستم آزمون</div><div class="v">Core i5-6500 (4C/4T) • 15.96 GiB RAM • Radeon RX 580</div></div>
+  <div class="meta"><div class="k">سیستم‌عامل</div><div class="v">Windows 11 Pro x64 (10.0.26300)</div></div>
+  <div class="meta"><div class="k">بازی هدف</div><div class="v"><span class="num">D:\Game\SCRAPSCRAP\scrapscrap.exe</span></div></div>
+  <div class="meta"><div class="k">پیکربندی آزمون</div><div class="v">پیش‌فرض: Balanced • auto_optimize=false • require_approval=true</div></div>
+</div>
+<h2 class="sec"><span class="n">۱</span>خلاصهٔ تصویری</h2>
+<div class="cards">
+<div class="kpi"><div class="t">کارایی پردازنده (<span class="num">% Processor Performance</span>)</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">102.54%</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">103.81%</b></div></div><span class="delta neutral"><span class="num">+1.27</span> واحد درصد (≈ <span class="num">+1.24%</span> نسبی)</span><div class="note">افزایش کوچک و در محدودهٔ نوسان بار کاری؛ بدون FPS قابل تفسیر به‌عنوان بهبود عملکرد نیست.</div></div>
+<div class="kpi"><div class="t">بار CPU کل سیستم</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">72.93%</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">64.31%</b></div></div><span class="delta neutral"><span class="num">−8.62</span> واحد درصد</span><div class="note">کاهش بار CPU به‌تنهایی نشانهٔ بهبود بازی نیست و می‌تواند از تفاوت بار کاری بیاید.</div></div>
+<div class="kpi"><div class="t">RAM آزاد</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">6745.81 MB</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">6158.74 MB</b></div></div><span class="delta bad"><span class="num">−587.07 MB</span></span><div class="note">RAM آزاد کمتر شد؛ هیچ کاهشی در مصرف RAM مشاهده نشد.</div></div>
+<div class="kpi"><div class="t">Working Set بازی (SCRAPSCRAP)</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">1858.82 MB</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">2308.74 MB</b></div></div><span class="delta bad"><span class="num">+24.2%</span></span><div class="note">مصرف حافظهٔ بازی در فاز «بعد» بیشتر بود.</div></div>
+<div class="kpi"><div class="t">تعداد پردازش‌های سیستم</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">231.06</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">236.44</b></div></div><span class="delta neutral"><span class="num">+5.38</span> پردازش</span><div class="note">افزایش عمدتاً ناشی از ۷ پردازش خود RASTI BOOST (ریشه و WebView2) است.</div></div>
+<div class="kpi"><div class="t">FPS میانگین، <span class="num">1% Low</span> و <span class="num">Frame Time</span></div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">—</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">—</b></div></div><span class="delta gray">NOT TESTED</span><div class="note">منبع ضبط فریم (PresentMon/ETW) متصل نبود؛ هیچ عددی گزارش نمی‌شود.</div></div>
+</div>
+<h2 class="sec"><span class="n">۲</span>مقایسهٔ شاخص‌ها: قبل در برابر بعد</h2>
+<div class="cmp">
+<div class="cmp-row"><div class="cmp-label">RAM آزاد <span class="unit">MB</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:100%"></div></div><span class="bar-val num">6745.81</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:91.3%"></div></div><span class="bar-val num">6158.74</span></div></div>
+<div class="cmp-row"><div class="cmp-label">Working Set بازی <span class="unit">MB</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:80.5%"></div></div><span class="bar-val num">1858.82</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">2308.74</span></div></div>
+<div class="cmp-row"><div class="cmp-label">کارایی پردازنده — <span class="num">% Processor Performance</span> <span class="unit"></span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:98.8%"></div></div><span class="bar-val num">102.54%</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">103.81%</span></div></div>
+<div class="cmp-row"><div class="cmp-label">بار CPU کل <span class="unit">%</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:100%"></div></div><span class="bar-val num">72.93%</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:88.2%"></div></div><span class="bar-val num">64.31%</span></div></div>
+<div class="cmp-row"><div class="cmp-label">تعداد پردازش‌های سیستم <span class="unit"></span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:97.7%"></div></div><span class="bar-val num">231.06</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">236.44</span></div></div>
+<div class="legend"><i style="background:#3b82f6"></i>قبل از RASTI BOOST &nbsp;&nbsp; <i style="background:#f97316"></i>بعد از RASTI BOOST — هر میله نسبت به بزرگ‌ترین مقدار همان شاخص مقیاس شده است.</div>
+</div>
+<div class="callout"><b>نکتهٔ کلیدی:</b> تنها شاخصی که در جهت مثبت تغییر کرد، کارایی پردازنده با <span class="num">+1.27</span> واحد درصد بود؛ RAM آزاد <span class="num">587.07 MB</span> کمتر شد و Working Set بازی <span class="num">24.20%</span> بیشتر شد.</div>
+<h2 class="sec"><span class="n">۳</span>طرح انرژی ویندوز: تأییدشده در هر ۳ نوبت</h2>
+<div class="plan-grid">
+  <div class="plan-card">
+    <div class="tag">قبل از RASTI BOOST — هر ۳ نوبت</div>
+    <div class="flow"><span class="pill bal">Balanced</span><span class="plan-note">در تمام ۱۸ نمونهٔ فاز «قبل» فعال بود.</span></div>
+  </div>
+  <div class="plan-card">
+    <div class="tag">بعد از RASTI BOOST — هر ۳ نوبت</div>
+    <div class="flow"><span class="pill hp">High performance</span><span class="fa-arrow">←</span><span class="plan-note">حین اجرای بازی، در هر ۳ نوبت تأیید شد.</span></div>
+    <div class="flow" style="margin-top:3px"><span class="plan-note">پس از خروج بازی:</span><span class="pill ok">Balanced</span><span class="plan-note">بازگردانی خودکار در هر ۳ نوبت تأیید شد.</span></div>
+  </div>
+</div>
+<h2 class="sec"><span class="n">۴</span>روند در ۳۶ نمونهٔ بازی (۳ نوبت قبل + ۳ نوبت بعد)</h2>
+<div class="panel">
+<div class="panel-head"><span class="panel-title">Working Set بازی SCRAPSCRAP</span><span class="panel-unit">MB — هر نوبت ۶ نمونه با فاصلهٔ ~۲.۷ ثانیه</span></div>
+<svg dir="ltr" viewBox="0 0 980 230" width="100%" role="img">
+<line x1="68" y1="16" x2="964" y2="16" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="20" text-anchor="end" font-size="11" fill="#64748b">2698</text>
+<line x1="68" y1="61" x2="964" y2="61" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="65" text-anchor="end" font-size="11" fill="#64748b">2323</text>
+<line x1="68" y1="106" x2="964" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="110" text-anchor="end" font-size="11" fill="#64748b">1947</text>
+<line x1="68" y1="151" x2="964" y2="151" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="155" text-anchor="end" font-size="11" fill="#64748b">1571</text>
+<line x1="68" y1="196" x2="964" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="200" text-anchor="end" font-size="11" fill="#64748b">1196</text>
+<line x1="68" y1="16" x2="68" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="221.6" y1="16" x2="221.6" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="375.2" y1="16" x2="375.2" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="682.4" y1="16" x2="682.4" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="836" y1="16" x2="836" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="68,170.7 93.6,170.8 119.2,170.3 144.8,142 170.4,69.5 196,52.8 221.6,146.7 247.2,181 272.8,147.5 298.4,131.2 324,60.6 349.6,46.9 375.2,170.3 400.8,145.1 426.4,137.2 452,68.7 477.6,51.7 503.2,35.3"/>
+<polyline fill="none" stroke="#ea580c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="528.8,142 554.4,80.5 580,53.8 605.6,34.9 631.2,32.7 656.8,32.1 682.4,140.7 708,89.2 733.6,55.7 759.2,40.4 784.8,31.1 810.4,31 836,140.5 861.6,68.6 887.2,53.4 912.8,35.9 938.4,32.8 964,32.9"/>
+<circle cx="68" cy="170.7" r="2.4" fill="#2563eb"/>
+<circle cx="93.6" cy="170.8" r="2.4" fill="#2563eb"/>
+<circle cx="119.2" cy="170.3" r="2.4" fill="#2563eb"/>
+<circle cx="144.8" cy="142" r="2.4" fill="#2563eb"/>
+<circle cx="170.4" cy="69.5" r="2.4" fill="#2563eb"/>
+<circle cx="196" cy="52.8" r="2.4" fill="#2563eb"/>
+<circle cx="221.6" cy="146.7" r="2.4" fill="#2563eb"/>
+<circle cx="247.2" cy="181" r="2.4" fill="#2563eb"/>
+<circle cx="272.8" cy="147.5" r="2.4" fill="#2563eb"/>
+<circle cx="298.4" cy="131.2" r="2.4" fill="#2563eb"/>
+<circle cx="324" cy="60.6" r="2.4" fill="#2563eb"/>
+<circle cx="349.6" cy="46.9" r="2.4" fill="#2563eb"/>
+<circle cx="375.2" cy="170.3" r="2.4" fill="#2563eb"/>
+<circle cx="400.8" cy="145.1" r="2.4" fill="#2563eb"/>
+<circle cx="426.4" cy="137.2" r="2.4" fill="#2563eb"/>
+<circle cx="452" cy="68.7" r="2.4" fill="#2563eb"/>
+<circle cx="477.6" cy="51.7" r="2.4" fill="#2563eb"/>
+<circle cx="503.2" cy="35.3" r="2.4" fill="#2563eb"/>
+<circle cx="528.8" cy="142" r="2.4" fill="#ea580c"/>
+<circle cx="554.4" cy="80.5" r="2.4" fill="#ea580c"/>
+<circle cx="580" cy="53.8" r="2.4" fill="#ea580c"/>
+<circle cx="605.6" cy="34.9" r="2.4" fill="#ea580c"/>
+<circle cx="631.2" cy="32.7" r="2.4" fill="#ea580c"/>
+<circle cx="656.8" cy="32.1" r="2.4" fill="#ea580c"/>
+<circle cx="682.4" cy="140.7" r="2.4" fill="#ea580c"/>
+<circle cx="708" cy="89.2" r="2.4" fill="#ea580c"/>
+<circle cx="733.6" cy="55.7" r="2.4" fill="#ea580c"/>
+<circle cx="759.2" cy="40.4" r="2.4" fill="#ea580c"/>
+<circle cx="784.8" cy="31.1" r="2.4" fill="#ea580c"/>
+<circle cx="810.4" cy="31" r="2.4" fill="#ea580c"/>
+<circle cx="836" cy="140.5" r="2.4" fill="#ea580c"/>
+<circle cx="861.6" cy="68.6" r="2.4" fill="#ea580c"/>
+<circle cx="887.2" cy="53.4" r="2.4" fill="#ea580c"/>
+<circle cx="912.8" cy="35.9" r="2.4" fill="#ea580c"/>
+<circle cx="938.4" cy="32.8" r="2.4" fill="#ea580c"/>
+<circle cx="964" cy="32.9" r="2.4" fill="#ea580c"/>
+<text x="132" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 1</text>
+<text x="285.6" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 2</text>
+<text x="439.2" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 3</text>
+<text x="592.8" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 1</text>
+<text x="746.4" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 2</text>
+<text x="900" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 3</text>
+</svg>
+</div>
+
+<div class="panel">
+<div class="panel-head"><span class="panel-title">RAM آزاد سیستم</span><span class="panel-unit">MB</span></div>
+<svg dir="ltr" viewBox="0 0 980 230" width="100%" role="img">
+<line x1="68" y1="16" x2="964" y2="16" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="20" text-anchor="end" font-size="11" fill="#64748b">7666</text>
+<line x1="68" y1="61" x2="964" y2="61" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="65" text-anchor="end" font-size="11" fill="#64748b">7128</text>
+<line x1="68" y1="106" x2="964" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="110" text-anchor="end" font-size="11" fill="#64748b">6589</text>
+<line x1="68" y1="151" x2="964" y2="151" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="155" text-anchor="end" font-size="11" fill="#64748b">6051</text>
+<line x1="68" y1="196" x2="964" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="200" text-anchor="end" font-size="11" fill="#64748b">5513</text>
+<line x1="68" y1="16" x2="68" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="221.6" y1="16" x2="221.6" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="375.2" y1="16" x2="375.2" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="682.4" y1="16" x2="682.4" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="836" y1="16" x2="836" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="68,31 93.6,73.6 119.2,57.3 144.8,73.1 170.4,86.1 196,134.4 221.6,79.1 247.2,94.3 272.8,67.2 298.4,95.6 324,101.3 349.6,148.1 375.2,89.7 400.8,65.1 426.4,90.5 452,92.2 477.6,141.6 503.2,152.5"/>
+<polyline fill="none" stroke="#ea580c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="528.8,91.6 554.4,97.3 580,159.2 605.6,170.9 631.2,180 656.8,181 682.4,82.1 708,95.7 733.6,149.7 759.2,160.5 784.8,174 810.4,174.2 836,89.5 861.6,100.8 887.2,148.5 912.8,159.4 938.4,170.7 964,171.3"/>
+<circle cx="68" cy="31" r="2.4" fill="#2563eb"/>
+<circle cx="93.6" cy="73.6" r="2.4" fill="#2563eb"/>
+<circle cx="119.2" cy="57.3" r="2.4" fill="#2563eb"/>
+<circle cx="144.8" cy="73.1" r="2.4" fill="#2563eb"/>
+<circle cx="170.4" cy="86.1" r="2.4" fill="#2563eb"/>
+<circle cx="196" cy="134.4" r="2.4" fill="#2563eb"/>
+<circle cx="221.6" cy="79.1" r="2.4" fill="#2563eb"/>
+<circle cx="247.2" cy="94.3" r="2.4" fill="#2563eb"/>
+<circle cx="272.8" cy="67.2" r="2.4" fill="#2563eb"/>
+<circle cx="298.4" cy="95.6" r="2.4" fill="#2563eb"/>
+<circle cx="324" cy="101.3" r="2.4" fill="#2563eb"/>
+<circle cx="349.6" cy="148.1" r="2.4" fill="#2563eb"/>
+<circle cx="375.2" cy="89.7" r="2.4" fill="#2563eb"/>
+<circle cx="400.8" cy="65.1" r="2.4" fill="#2563eb"/>
+<circle cx="426.4" cy="90.5" r="2.4" fill="#2563eb"/>
+<circle cx="452" cy="92.2" r="2.4" fill="#2563eb"/>
+<circle cx="477.6" cy="141.6" r="2.4" fill="#2563eb"/>
+<circle cx="503.2" cy="152.5" r="2.4" fill="#2563eb"/>
+<circle cx="528.8" cy="91.6" r="2.4" fill="#ea580c"/>
+<circle cx="554.4" cy="97.3" r="2.4" fill="#ea580c"/>
+<circle cx="580" cy="159.2" r="2.4" fill="#ea580c"/>
+<circle cx="605.6" cy="170.9" r="2.4" fill="#ea580c"/>
+<circle cx="631.2" cy="180" r="2.4" fill="#ea580c"/>
+<circle cx="656.8" cy="181" r="2.4" fill="#ea580c"/>
+<circle cx="682.4" cy="82.1" r="2.4" fill="#ea580c"/>
+<circle cx="708" cy="95.7" r="2.4" fill="#ea580c"/>
+<circle cx="733.6" cy="149.7" r="2.4" fill="#ea580c"/>
+<circle cx="759.2" cy="160.5" r="2.4" fill="#ea580c"/>
+<circle cx="784.8" cy="174" r="2.4" fill="#ea580c"/>
+<circle cx="810.4" cy="174.2" r="2.4" fill="#ea580c"/>
+<circle cx="836" cy="89.5" r="2.4" fill="#ea580c"/>
+<circle cx="861.6" cy="100.8" r="2.4" fill="#ea580c"/>
+<circle cx="887.2" cy="148.5" r="2.4" fill="#ea580c"/>
+<circle cx="912.8" cy="159.4" r="2.4" fill="#ea580c"/>
+<circle cx="938.4" cy="170.7" r="2.4" fill="#ea580c"/>
+<circle cx="964" cy="171.3" r="2.4" fill="#ea580c"/>
+<text x="132" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 1</text>
+<text x="285.6" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 2</text>
+<text x="439.2" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 3</text>
+<text x="592.8" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 1</text>
+<text x="746.4" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 2</text>
+<text x="900" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 3</text>
+</svg>
+</div>
+
+<div class="panel">
+<div class="panel-head"><span class="panel-title">کارایی پردازنده</span><span class="panel-unit"><span dir="ltr">% Processor Performance</span></span></div>
+<svg dir="ltr" viewBox="0 0 980 230" width="100%" role="img">
+<line x1="68" y1="16" x2="964" y2="16" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="20" text-anchor="end" font-size="11" fill="#64748b">108.1</text>
+<line x1="68" y1="61" x2="964" y2="61" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="65" text-anchor="end" font-size="11" fill="#64748b">102.3</text>
+<line x1="68" y1="106" x2="964" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="110" text-anchor="end" font-size="11" fill="#64748b">96.5</text>
+<line x1="68" y1="151" x2="964" y2="151" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="155" text-anchor="end" font-size="11" fill="#64748b">90.7</text>
+<line x1="68" y1="196" x2="964" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+<text x="60" y="200" text-anchor="end" font-size="11" fill="#64748b">84.9</text>
+<line x1="68" y1="16" x2="68" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="221.6" y1="16" x2="221.6" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="375.2" y1="16" x2="375.2" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="682.4" y1="16" x2="682.4" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="836" y1="16" x2="836" y2="196" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="528.8" y1="16" x2="528.8" y2="196" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="68,98.9 93.6,48.4 119.2,181 144.8,47.4 170.4,40.5 196,39.1 221.6,54.7 247.2,54.7 272.8,54.7 298.4,54.7 324,54.7 349.6,54.9 375.2,54.7 400.8,54.8 426.4,54.7 452,35.6 477.6,31.9 503.2,50.5"/>
+<polyline fill="none" stroke="#ea580c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="528.8,54 554.4,54.7 580,41.9 605.6,50.9 631.2,54.7 656.8,54.8 682.4,50.3 708,42.5 733.6,48.1 759.2,40.9 784.8,55 810.4,55 836,52.1 861.6,39.8 887.2,31 912.8,52.9 938.4,55.2 964,54.9"/>
+<circle cx="68" cy="98.9" r="2.4" fill="#2563eb"/>
+<circle cx="93.6" cy="48.4" r="2.4" fill="#2563eb"/>
+<circle cx="119.2" cy="181" r="2.4" fill="#2563eb"/>
+<circle cx="144.8" cy="47.4" r="2.4" fill="#2563eb"/>
+<circle cx="170.4" cy="40.5" r="2.4" fill="#2563eb"/>
+<circle cx="196" cy="39.1" r="2.4" fill="#2563eb"/>
+<circle cx="221.6" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="247.2" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="272.8" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="298.4" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="324" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="349.6" cy="54.9" r="2.4" fill="#2563eb"/>
+<circle cx="375.2" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="400.8" cy="54.8" r="2.4" fill="#2563eb"/>
+<circle cx="426.4" cy="54.7" r="2.4" fill="#2563eb"/>
+<circle cx="452" cy="35.6" r="2.4" fill="#2563eb"/>
+<circle cx="477.6" cy="31.9" r="2.4" fill="#2563eb"/>
+<circle cx="503.2" cy="50.5" r="2.4" fill="#2563eb"/>
+<circle cx="528.8" cy="54" r="2.4" fill="#ea580c"/>
+<circle cx="554.4" cy="54.7" r="2.4" fill="#ea580c"/>
+<circle cx="580" cy="41.9" r="2.4" fill="#ea580c"/>
+<circle cx="605.6" cy="50.9" r="2.4" fill="#ea580c"/>
+<circle cx="631.2" cy="54.7" r="2.4" fill="#ea580c"/>
+<circle cx="656.8" cy="54.8" r="2.4" fill="#ea580c"/>
+<circle cx="682.4" cy="50.3" r="2.4" fill="#ea580c"/>
+<circle cx="708" cy="42.5" r="2.4" fill="#ea580c"/>
+<circle cx="733.6" cy="48.1" r="2.4" fill="#ea580c"/>
+<circle cx="759.2" cy="40.9" r="2.4" fill="#ea580c"/>
+<circle cx="784.8" cy="55" r="2.4" fill="#ea580c"/>
+<circle cx="810.4" cy="55" r="2.4" fill="#ea580c"/>
+<circle cx="836" cy="52.1" r="2.4" fill="#ea580c"/>
+<circle cx="861.6" cy="39.8" r="2.4" fill="#ea580c"/>
+<circle cx="887.2" cy="31" r="2.4" fill="#ea580c"/>
+<circle cx="912.8" cy="52.9" r="2.4" fill="#ea580c"/>
+<circle cx="938.4" cy="55.2" r="2.4" fill="#ea580c"/>
+<circle cx="964" cy="54.9" r="2.4" fill="#ea580c"/>
+<text x="132" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 1</text>
+<text x="285.6" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 2</text>
+<text x="439.2" y="218" text-anchor="middle" font-size="11" fill="#475569">قبل — نوبت 3</text>
+<text x="592.8" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 1</text>
+<text x="746.4" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 2</text>
+<text x="900" y="218" text-anchor="middle" font-size="11" fill="#475569">بعد — نوبت 3</text>
+</svg>
+</div>
+
+<div class="callout">در هر دو فاز، Working Set بازی درون هر نوبت از حدود <span class="num">1400–1650 MB</span> شروع و تا حدود <span class="num">2400–2570 MB</span> بالا می‌رود؛ الگوی صعود درون‌نوبتی مشابه است، اما سطح «بعد» به‌طور میانگین بالاتر است.</div>
+<h2 class="sec"><span class="n">۵</span>جزئیات نوبت‌به‌نوبت</h2>
+<table class="rounds"><thead><tr><th>نوبت</th><th>طرح انرژی</th><th>کارایی CPU</th><th>بار CPU کل</th><th>RAM آزاد (MB)</th><th>Working Set بازی (MB)</th><th>پردازش‌ها</th><th>WS درخت برنامه (MB)</th></tr></thead><tbody>
+<tr class="grp b"><td colspan="8">فاز قبل از RASTI BOOST (۱۸ نمونه)</td></tr>
+<tr><td>نوبت 1</td><td><span class="pill bal">Balanced</span></td><td class="num">100.40%</td><td class="num">54.92%</td><td class="num">6949.43</td><td class="num">1752.12</td><td class="num">228.50</td><td class="num">—</td></tr>
+<tr><td>نوبت 2</td><td><span class="pill bal">Balanced</span></td><td class="num">103.12%</td><td class="num">93.90%</td><td class="num">6689.87</td><td class="num">1838.68</td><td class="num">232.67</td><td class="num">—</td></tr>
+<tr><td>نوبت 3</td><td><span class="pill bal">Balanced</span></td><td class="num">104.11%</td><td class="num">69.96%</td><td class="num">6598.13</td><td class="num">1985.65</td><td class="num">232.00</td><td class="num">—</td></tr>
+<tr class="grp a"><td colspan="8">فاز بعد از RASTI BOOST (۱۸ نمونه)</td></tr>
+<tr><td>نوبت 1</td><td><span class="pill hp">High performance</span></td><td class="num">103.49%</td><td class="num">69.18%</td><td class="num">6103.18</td><td class="num">2308.83</td><td class="num">236.00</td><td class="num">413.77</td></tr>
+<tr><td>نوبت 2</td><td><span class="pill hp">High performance</span></td><td class="num">103.91%</td><td class="num">62.48%</td><td class="num">6190.57</td><td class="num">2291.98</td><td class="num">237.00</td><td class="num">429.02</td></tr>
+<tr><td>نوبت 3</td><td><span class="pill hp">High performance</span></td><td class="num">104.04%</td><td class="num">61.27%</td><td class="num">6182.47</td><td class="num">2325.42</td><td class="num">236.33</td><td class="num">433.80</td></tr>
+</tbody></table>
+<h2 class="sec"><span class="n">۶</span>سربار خود RASTI BOOST در جریان آزمون</h2>
+<div class="oh-grid">
+<div class="oh"><div class="t">بیکار گرم (اندازه‌گیری جدا، ۱۴ ثانیه پس از اجرا)</div><div class="big num">403.4 MB <span style="font-size:8.5pt;font-weight:normal;color:#64748b">Working Set درخت پردازش</span></div><div class="row"><span>سهم درخت برنامه از کل CPU سیستم</span><b class="num">8.59%</b></div><div class="row"><span>Working Set فقط ریشهٔ RastiBoost.exe</span><b class="num">37.2 MB</b></div><div class="row"><span>تعداد پردازش‌های درخت</span><b class="num">7</b></div></div>
+<div class="oh"><div class="t">باز با برنامه در بنچمارک (~۶ ثانیه پس از اجرا)</div><div class="big num">392.24 MB <span style="font-size:8.5pt;font-weight:normal;color:#64748b">Working Set درخت پردازش</span></div><div class="row"><span>سهم درخت برنامه از کل CPU سیستم</span><b class="num">12.5%</b></div><div class="row"><span>کل پردازش‌های سیستم</span><b class="num">234</b></div><div class="row"><span>تعداد پردازش‌های درخت</span><b class="num">7</b></div></div>
+<div class="oh"><div class="t">حین اجرای بازی (میانگین ۳ نوبت)</div><div class="big num">420.87 MB <span style="font-size:8.5pt;font-weight:normal;color:#64748b">Working Set درخت پردازش</span></div><div class="row"><span>سهم درخت برنامه از کل CPU سیستم</span><b class="num">8.42%</b></div><div class="row"><span>تعداد پردازش‌های درخت</span><b class="num">7</b></div><div class="row"><span>افزایش نسبت به بیکار گرم</span><b class="num">+17.47 MB (+4.33%)</b></div></div>
+</div>
+<p class="cap">عدد <span class="num">8.59%</span> از کل CPU یک پردازندهٔ ۴ رشته‌ای تقریباً معادل <span class="num">34%</span> یک هستهٔ منطقی است. این سربار بخشی از حساب «بهینه‌سازی» است و در تفسیر نتایج لحاظ می‌شود.</p>
+<h2 class="sec"><span class="n">۷</span>تصویر واقعی داشبورد برنامه (نسخهٔ Release)</h2>
+<div class="shot"><img src="../Screenshots/Dashboard-Offline.png" alt="داشبورد فارسی RASTI BOOST در نسخه Release"/><div class="cap"><b>توضیح تصویر:</b> اسکرین‌شات واقعی از رابط کاربری فارسی RASTI BOOST نسخهٔ <span class="num">0.1.0</span> (اجرای نصب‌شده، بارگذاری UI از دارایی‌های جاسازی‌شده و بدون سرور <span class="num">127.0.0.1</span>). در جلسهٔ بنچمارک، هیچ اسکرین‌شات درون‌بازی ثبت نشد و FPS یا فریم‌تایم نیز اندازه‌گیری نشد؛ داده‌های این گزارش از نمونه‌برداری عددی همان جلسه به‌دست آمده‌اند.</div></div>
+<h2 class="sec"><span class="n">۸</span>جمع‌بندی صادقانه</h2>
+<div class="verdict">
+  <div class="vbox ok"><h3>تأییدشده</h3><ul>
+    <li>تشخیص خودکار بازی <b>SCRAPSCRAP</b> در هر ۳ نوبت فاز بعد.</li>
+    <li>سوئیچ طرح انرژی به <b>High performance</b> حین بازی (۳ از ۳ نوبت).</li>
+    <li>بازگردانی خودکار به <b>Balanced</b> پس از خروج بازی (۳ از ۳ نوبت).</li>
+    <li>اجرای بدون پنجرهٔ CMD و بدون سرور محلی با UI جاسازی‌شده.</li>
+  </ul></div>
+  <div class="vbox no"><h3>مشاهده‌نشده (نتیجهٔ منفی)</h3><ul>
+    <li>هیچ کاهشی در مصرف RAM دیده نشد؛ RAM آزاد <span class="num">587.07 MB</span> کمتر شد.</li>
+    <li>Working Set بازی <span class="num">24.20%</span> بیشتر شد (<span class="num">1858.82 → 2308.74 MB</span>).</li>
+    <li>تعداد پردازش‌ها <span class="num">5.38</span> واحد بیشتر شد.</li>
+    <li>بار CPU کل <span class="num">8.62</span> واحد درصد کمتر شد؛ این را نمی‌توان بهبود بازی نامید.</li>
+  </ul></div>
+  <div class="vbox nt"><h3>اندازه‌گیری‌نشده</h3><ul>
+    <li>FPS میانگین، 1% Low FPS و Frame Time (نبود منبع ضبط فریم).</li>
+    <li>حالت‌های Safe و Advanced و اعمال خودکار اولویت پردازش‌ها.</li>
+    <li>بار پس‌زمینهٔ سنگین (مرورگر، پیام‌رسان، به‌روزرسان) و بازی‌های دیگر.</li>
+  </ul></div>
+  <div class="vbox mix"><h3>نتیجهٔ کلی</h3><ul>
+    <li>افزایش کارایی پردازنده فقط <b><span class="num">+1.27</span> واحد درصد</b> (<span class="num">102.54% → 103.81%</span>) بود و با توجه به نبود کنترل صحنه و نبود FPS، شاهد کافی برای ادعای بهبود عملکرد بازی نیست.</li>
+    <li>ارزش نسخهٔ <span class="num">0.1.0</span> در <b>مدیریت قابل بازگشت و شفاف</b> (طرح انرژی، ژورنال، حفاظت پردازش‌ها) است، نه افزایش اثبات‌شدهٔ FPS یا کاهش RAM.</li>
+  </ul></div>
+</div>
+<div class="foot">
+  <b>منابع داده:</b> <span class="num">Testing/Performance-Benchmark.csv</span> (۴۴ ردیف خام) • <span class="num">Testing/Performance-Benchmark.json</span> • <span class="num">Testing/App-Idle-Overhead.json</span> • <span class="num">Testing/Application-Test-Report.txt</span> • <span class="num">Testing/Hardware-Report.txt</span><br/>
+  <b>زمان اجرای بنچمارک:</b> <span class="num">2026-12-25T17:20:45.7740366+03:30</span> (بازهٔ نمونه‌برداری: ۱۷:۱۷ تا ۱۷:۲۰) — ۳ نوبت × ۶ نمونه برای هر فاز، ۴ نمونه بیکار با برنامه بسته، ۴ نمونه بیکار با برنامه باز.<br/>
+  <b>توجه:</b> ترتیب فازها تصادفی نبود، صحنهٔ داخل بازی کنترل نشد و اندازهٔ نمونه برای استنباط آماری قوی کافی نیست؛ نتایج ماهیت اکتشافی دارند. این گزارش از داده‌های واقعی همین آزمون ساخته شده و هیچ عددی حدس زده یا جای‌گذاری نشده است.
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[package]
+name = "rasti-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core system-management engine for RASTI BOOST"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+rusqlite.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+target/
+dist/
+src-tauri/gen/schemas/
+
+# Machine-specific Cargo config (see .cargo/config.toml.example)
+.cargo/config.toml
+
+# Logs, caches, temporary files
+*.log
+npm-debug.log*
+.vite/
+*.tmp
+*.bak
+
+# OS / editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

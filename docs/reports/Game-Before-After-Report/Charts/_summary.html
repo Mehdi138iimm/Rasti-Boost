@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<title>خلاصه قبل و بعد</title>
+<style>
+@page { size: A4; margin: 12mm 10mm 12mm 10mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #ffffff; }
+body { font-family: Tahoma, "Segoe UI", sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.9; }
+.page { max-width: 1040px; margin: 0 auto; padding: 22px 26px 30px 26px; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero { background: linear-gradient(135deg, #0f2a4a 0%, #1e3a5f 60%, #2b5a8c 100%); color: #ffffff; border-radius: 14px; padding: 22px 26px 20px 26px; margin-bottom: 14px; }
+.hero .badge { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 2px 12px; font-size: 9pt; margin-bottom: 8px; }
+.hero h1 { margin: 0 0 6px 0; font-size: 21pt; line-height: 1.55; font-weight: bold; }
+.hero .sub { margin: 0; font-size: 10pt; color: #dbeafe; }
+.meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.meta { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; }
+.meta .k { font-size: 8.5pt; color: #64748b; }
+.meta .v { font-size: 9.5pt; font-weight: bold; color: #0f172a; line-height: 1.6; }
+h2.sec { font-size: 14pt; color: #1e3a5f; margin: 20px 0 9px 0; padding-bottom: 4px; border-bottom: 2px solid #cbd5e1; page-break-after: avoid; }
+h2.sec .n { display: inline-block; background: #1e3a5f; color: #fff; font-size: 9pt; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 6px; margin-left: 6px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.kpi { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px 9px 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(15,23,42,.05); page-break-inside: avoid; }
+.kpi .t { font-size: 9.2pt; font-weight: bold; color: #334155; margin-bottom: 5px; min-height: 30px; }
+.kpi .vals { display: flex; align-items: center; justify-content: space-between; gap: 4px; background: #f8fafc; border-radius: 8px; padding: 5px 8px; }
+.kpi .kv { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.kpi .kv .l { font-size: 8pt; color: #64748b; }
+.kpi .kv b { font-size: 12.5pt; color: #0f172a; }
+.kpi .arrow { color: #94a3b8; font-size: 12pt; font-weight: bold; }
+.kpi .delta { display: inline-block; margin-top: 6px; font-size: 9pt; font-weight: bold; border-radius: 999px; padding: 1px 10px; }
+.delta.neutral { background: #e0f2fe; color: #075985; }
+.delta.bad { background: #fee2e2; color: #991b1b; }
+.delta.gray { background: #e2e8f0; color: #334155; }
+.kpi .note { font-size: 8.3pt; color: #64748b; margin-top: 5px; line-height: 1.7; }
+.cmp { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px 8px 14px; background: #ffffff; }
+.cmp-row { margin-bottom: 9px; page-break-inside: avoid; }
+.cmp-label { font-size: 9.3pt; font-weight: bold; color: #334155; margin-bottom: 3px; }
+.cmp-label .unit { font-weight: normal; color: #64748b; font-size: 8.3pt; }
+.bar-line { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; }
+.bar-tag { width: 28px; font-size: 8.4pt; color: #64748b; text-align: left; flex: none; }
+.bar-track { flex: 1; height: 13px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
+.bar { height: 100%; border-radius: 4px; }
+.bar.b { background: #3b82f6; }
+.bar.a { background: #f97316; }
+.bar-val { width: 78px; font-size: 8.8pt; font-weight: bold; color: #0f172a; flex: none; }
+.legend { font-size: 8.6pt; color: #64748b; margin-top: 2px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; vertical-align: -1px; }
+.panel { border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px 4px 10px; margin-bottom: 9px; background: #ffffff; page-break-inside: avoid; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 2px 4px; }
+.panel-title { font-size: 9.8pt; font-weight: bold; color: #1e3a5f; }
+.panel-unit { font-size: 8.4pt; color: #64748b; }
+table.rounds { width: 100%; border-collapse: collapse; font-size: 8.8pt; line-height: 1.7; page-break-inside: avoid; }
+table.rounds th { background: #1e3a5f; color: #fff; padding: 4px 5px; border: 1px solid #94a3b8; }
+table.rounds td { padding: 3px 5px; border: 1px solid #cbd5e1; text-align: center; }
+table.rounds tr.grp td { font-weight: bold; text-align: right; padding: 3px 8px; }
+table.rounds tr.grp.b td { background: #dbeafe; color: #1e40af; }
+table.rounds tr.grp.a td { background: #ffedd5; color: #9a3412; }
+table.rounds tbody tr:nth-child(odd) td { background: #ffffff; }
+.plan-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 9px; }
+.plan-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; background: #f8fafc; page-break-inside: avoid; }
+.plan-card .tag { font-size: 9pt; font-weight: bold; color: #334155; margin-bottom: 5px; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 12px; font-size: 9pt; font-weight: bold; margin: 2px 0; }
+.pill.bal { background: #e2e8f0; color: #334155; }
+.pill.hp { background: #dcfce7; color: #166534; }
+.pill.ok { background: #bbf7d0; color: #14532d; }
+.plan-note { font-size: 8.5pt; color: #64748b; line-height: 1.75; }
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 8.7pt; }
+.flow .fa-arrow { color: #64748b; }
+.oh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.oh { border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 11px; background: #ffffff; page-break-inside: avoid; }
+.oh .t { font-size: 9pt; font-weight: bold; color: #334155; margin-bottom: 4px; }
+.oh .big { font-size: 14pt; font-weight: bold; color: #0f172a; }
+.oh .row { display: flex; justify-content: space-between; font-size: 8.6pt; color: #475569; border-top: 1px dashed #e2e8f0; padding-top: 3px; margin-top: 3px; }
+.oh .row b { color: #0f172a; }
+.shot { border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; background: #f8fafc; page-break-inside: avoid; }
+.shot img { width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; display: block; }
+.cap { font-size: 8.6pt; color: #64748b; margin: 6px 4px 2px 4px; line-height: 1.75; }
+.verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.vbox { border-radius: 12px; padding: 9px 12px; page-break-inside: avoid; border: 1px solid #e2e8f0; }
+.vbox h3 { margin: 0 0 4px 0; font-size: 9.6pt; }
+.vbox ul { margin: 0; padding-right: 16px; font-size: 8.8pt; line-height: 1.85; }
+.vbox.ok { background: #f0fdf4; border-color: #bbf7d0; } .vbox.ok h3 { color: #166534; }
+.vbox.no { background: #fef2f2; border-color: #fecaca; } .vbox.no h3 { color: #991b1b; }
+.vbox.nt { background: #f8fafc; border-color: #e2e8f0; } .vbox.nt h3 { color: #334155; }
+.vbox.mix { background: #eff6ff; border-color: #bfdbfe; } .vbox.mix h3 { color: #1e40af; }
+.foot { margin-top: 16px; border-top: 1px solid #cbd5e1; padding-top: 7px; font-size: 8.2pt; color: #64748b; line-height: 1.8; }
+.callout { background: #fff7ed; border-right: 4px solid #f97316; border-radius: 8px; padding: 7px 11px; font-size: 9.2pt; color: #7c2d12; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="hero">
+  <div class="badge">گزارش آزمون واقعی • RASTI BOOST 0.1.0 • ۲۵ دسامبر ۲۰۲۶</div>
+  <h1>SCRAPSCRAP: قبل و بعد از RASTI BOOST</h1>
+  <p class="sub">خلاصهٔ تصویری بنچمارک سه‌نوبته — همهٔ اعداد از داده‌های خام همان جلسه</p>
+</header>
+<div class="cards">
+<div class="kpi"><div class="t">کارایی پردازنده (<span class="num">% Processor Performance</span>)</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">102.54%</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">103.81%</b></div></div><span class="delta neutral"><span class="num">+1.27</span> واحد درصد (≈ <span class="num">+1.24%</span> نسبی)</span><div class="note">افزایش کوچک و در محدودهٔ نوسان بار کاری؛ بدون FPS قابل تفسیر به‌عنوان بهبود عملکرد نیست.</div></div>
+<div class="kpi"><div class="t">بار CPU کل سیستم</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">72.93%</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">64.31%</b></div></div><span class="delta neutral"><span class="num">−8.62</span> واحد درصد</span><div class="note">کاهش بار CPU به‌تنهایی نشانهٔ بهبود بازی نیست و می‌تواند از تفاوت بار کاری بیاید.</div></div>
+<div class="kpi"><div class="t">RAM آزاد</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">6745.81 MB</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">6158.74 MB</b></div></div><span class="delta bad"><span class="num">−587.07 MB</span></span><div class="note">RAM آزاد کمتر شد؛ هیچ کاهشی در مصرف RAM مشاهده نشد.</div></div>
+<div class="kpi"><div class="t">Working Set بازی (SCRAPSCRAP)</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">1858.82 MB</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">2308.74 MB</b></div></div><span class="delta bad"><span class="num">+24.2%</span></span><div class="note">مصرف حافظهٔ بازی در فاز «بعد» بیشتر بود.</div></div>
+<div class="kpi"><div class="t">تعداد پردازش‌های سیستم</div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">231.06</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">236.44</b></div></div><span class="delta neutral"><span class="num">+5.38</span> پردازش</span><div class="note">افزایش عمدتاً ناشی از ۷ پردازش خود RASTI BOOST (ریشه و WebView2) است.</div></div>
+<div class="kpi"><div class="t">FPS میانگین، <span class="num">1% Low</span> و <span class="num">Frame Time</span></div><div class="vals"><div class="kv"><span class="l">قبل</span><b class="num">—</b></div><span class="arrow">←</span><div class="kv"><span class="l">بعد</span><b class="num">—</b></div></div><span class="delta gray">NOT TESTED</span><div class="note">منبع ضبط فریم (PresentMon/ETW) متصل نبود؛ هیچ عددی گزارش نمی‌شود.</div></div>
+</div>
+<div class="cmp" style="margin-top:9px">
+<div class="cmp-row"><div class="cmp-label">RAM آزاد <span class="unit">MB</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:100%"></div></div><span class="bar-val num">6745.81</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:91.3%"></div></div><span class="bar-val num">6158.74</span></div></div>
+<div class="cmp-row"><div class="cmp-label">Working Set بازی <span class="unit">MB</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:80.5%"></div></div><span class="bar-val num">1858.82</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">2308.74</span></div></div>
+<div class="cmp-row"><div class="cmp-label">کارایی پردازنده — <span class="num">% Processor Performance</span> <span class="unit"></span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:98.8%"></div></div><span class="bar-val num">102.54%</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">103.81%</span></div></div>
+<div class="cmp-row"><div class="cmp-label">بار CPU کل <span class="unit">%</span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:100%"></div></div><span class="bar-val num">72.93%</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:88.2%"></div></div><span class="bar-val num">64.31%</span></div></div>
+<div class="cmp-row"><div class="cmp-label">تعداد پردازش‌های سیستم <span class="unit"></span></div><div class="bar-line"><span class="bar-tag">قبل</span><div class="bar-track"><div class="bar b" style="width:97.7%"></div></div><span class="bar-val num">231.06</span></div><div class="bar-line"><span class="bar-tag">بعد</span><div class="bar-track"><div class="bar a" style="width:100%"></div></div><span class="bar-val num">236.44</span></div></div>
+<div class="legend"><i style="background:#3b82f6"></i>قبل از RASTI BOOST &nbsp;&nbsp; <i style="background:#f97316"></i>بعد از RASTI BOOST — هر میله نسبت به بزرگ‌ترین مقدار همان شاخص مقیاس شده است.</div>
+</div>
+<div class="callout"><b>نکتهٔ کلیدی:</b> تنها شاخصی که در جهت مثبت تغییر کرد، کارایی پردازنده با <span class="num">+1.27</span> واحد درصد بود؛ RAM آزاد <span class="num">587.07 MB</span> کمتر شد و Working Set بازی <span class="num">24.20%</span> بیشتر شد. FPS و Frame Time اندازه‌گیری نشدند.</div>
+
+</div>
+</body>
+</html>
