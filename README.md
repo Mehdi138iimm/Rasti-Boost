@@ -2,23 +2,23 @@
 
 **بهینه‌ساز هوشمند منابع گیمینگ برای ویندوز ۱۰/۱۱** — ساخته‌شده با Tauri 2 + Rust + React
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6) ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB) ![Rust](https://img.shields.io/badge/Rust-stable-orange) ![Tests](https://img.shields.io/badge/tests-62%20passed-success) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-0.2.1-blue) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6) ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB) ![Rust](https://img.shields.io/badge/Rust-stable-orange) ![Tests](https://img.shields.io/badge/tests-62%20passed-success) ![License](https://img.shields.io/badge/license-MIT-green)
 
 RASTI BOOST یک برنامهٔ دسکتاپ واقعی ویندوز است (نه اسکریپت و نه شبیه‌ساز) که هنگام بازی منابع سیستم را پایش می‌کند، توضیح می‌دهد چه چیزی با بازی رقابت می‌کند و فقط **تغییرات کوچک، قابل‌بازگشت و صادقانه** اعمال می‌کند. رابط کاربری کاملاً فارسی (RTL) و انگلیسی (LTR) است، درون خود برنامه جاسازی شده و از دارایی‌های محلی بارگذاری می‌شود.
 
-> **نسخهٔ 0.2.0 — FPS و اورلی داخلی، پاک‌ساز هوشمند و همگام‌سازی ابری.** تازه‌ها: موتور FPS داخلی (بدون RTSS/PresentMon)، اورلی سفارشی با FPS، دما، سرعت فن، VRAM، RAM و پینگ، کلید میان‌بر Boost Now، پاک‌ساز هوشمند، نکات گرافیکی، پروفایل اشتراکی، همگام‌سازی با پوشه ابری و اشتراک‌گذاری گزارش. جزئیات در [CHANGELOG.md](CHANGELOG.md). **توجه:** این نسخه یک ابزار پژوهشی/آزمایشی است؛ پیش از استفاده روی سیستم اصلی، آن را در محیط آزمایشی ارزیابی کنید. فهرست کامل موارد تأییدشده، ناموفق و اندازه‌گیری‌نشده در بخش [وضعیت راستی‌آزمایی](#وضعیت-راستیآزمایی-و-محدودیتها) آمده است.
+> **نسخهٔ 0.2.1 — FPS و اورلی داخلی، پاک‌ساز هوشمند و همگام‌سازی ابری.** تازه‌ها: موتور FPS داخلی (بدون RTSS/PresentMon)، اورلی سفارشی با FPS، دما، سرعت فن، VRAM، RAM و پینگ، کلید میان‌بر Boost Now، پاک‌ساز هوشمند، نکات گرافیکی، پروفایل اشتراکی، همگام‌سازی با پوشه ابری و اشتراک‌گذاری گزارش. جزئیات در [CHANGELOG.md](CHANGELOG.md). **توجه:** این نسخه یک ابزار پژوهشی/آزمایشی است؛ پیش از استفاده روی سیستم اصلی، آن را در محیط آزمایشی ارزیابی کنید. فهرست کامل موارد تأییدشده، ناموفق و اندازه‌گیری‌نشده در بخش [وضعیت راستی‌آزمایی](#وضعیت-راستیآزمایی-و-محدودیتها) آمده است.
 
 ![داشبورد RASTI BOOST — نسخهٔ Release با UI جاسازی‌شده](docs/screenshots/dashboard.png)
 
 ## 📥 دانلود و نصب
 
-همهٔ فایل‌های نسخهٔ 0.2.0 در صفحهٔ [Releases](https://github.com/Mehdi138iimm/Rasti-Boost/releases/tag/v0.2.0) قرار دارند (فایل‌های باینری در تاریخچهٔ Git نیستند):
+همهٔ فایل‌های نسخهٔ 0.2.1 در صفحهٔ [Releases](https://github.com/Mehdi138iimm/Rasti-Boost/releases/tag/v0.2.1) قرار دارند (فایل‌های باینری در تاریخچهٔ Git نیستند):
 
 | فایل | توضیح |
 |---|---|
-| [RastiBoost-Setup-x64.exe](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.0/RastiBoost-Setup-x64.exe) | نصب‌کنندهٔ NSIS نسخهٔ 0.2.0 |
-| [RastiBoost-Portable-x64.zip](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.0/RastiBoost-Portable-x64.zip) | نسخهٔ پرتابل — داده‌ها در `<پوشه>\data` کنار برنامه |
-| [SHA256SUMS.txt](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.0/SHA256SUMS.txt) | هش SHA-256 فایل‌های بسته |
+| [RastiBoost-Setup-x64.exe](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.1/RastiBoost-Setup-x64.exe) | نصب‌کنندهٔ NSIS نسخهٔ 0.2.1 |
+| [RastiBoost-Portable-x64.zip](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.1/RastiBoost-Portable-x64.zip) | نسخهٔ پرتابل — داده‌ها در `<پوشه>\data` کنار برنامه |
+| [SHA256SUMS.txt](https://github.com/Mehdi138iimm/Rasti-Boost/releases/download/v0.2.1/SHA256SUMS.txt) | هش SHA-256 فایل‌های بسته |
 
 فایل‌های مستندات و مقالهٔ نسخهٔ 0.1.0 در [صفحهٔ نسخهٔ 0.1.0](https://github.com/Mehdi138iimm/Rasti-Boost/releases/tag/v0.1.0) باقی مانده‌اند.
 

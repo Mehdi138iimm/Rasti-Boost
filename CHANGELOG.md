@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.1 — 2026-12-31
+
+### Added
+
+- Built-in auto-update (`src-tauri/src/updater.rs`): checks the latest GitHub release of RASTI BOOST, downloads the NSIS installer and `SHA256SUMS.txt`, verifies the file with SHA-256, then runs the installer silently. Uses only Windows APIs (WinHTTP and CNG/BCrypt); no external updater and no new dependency.
+- Settings → Automatic updates: toggle auto-update and a "Check for updates" button with status text.
+- Update banner under the header when a new version is available, with "Install update" and "Later" buttons.
+- Startup check runs silently in the background when auto-update is on; network errors are ignored.
+
+### Notes
+
+- The silent installer closes the app, installs the new version and does not reopen it; the user opens RASTI BOOST again from the shortcut.
+- The download is accepted only from `github.com` / `*.githubusercontent.com` and only after the SHA-256 check passes.
+
+### Tested
+
+- `cargo test -p rasti-core`: 62 passed, 0 failed.
+- `cargo test -p rasti-boost`: updater unit tests passed, plus the ignored live check `live_github_check_and_checksum` (GitHub API, redirect download of SHA256SUMS.txt and BCrypt SHA-256 of the installer).
+- `npm run build` (`tsc --noEmit && vite build`): passed.
+- `cargo check -p rasti-boost`: passed.
+
 ## 0.2.0 — 2026-12-31
 
 ### Added

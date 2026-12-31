@@ -24,6 +24,7 @@ import type {
   SessionReport,
   Snapshot,
   SyncSummary,
+  UpdateInfo,
 } from "../types";
 import { mockInvoke } from "./mock";
 
@@ -102,6 +103,10 @@ export const api = {
   cloudExport: (dir: string) => call<SyncSummary>("cloud_export", { dir }),
   cloudImport: (dir: string) => call<SyncSummary>("cloud_import", { dir }),
   openExternal: (url: string) => call<void>("open_external", { url }),
+
+  // auto-update
+  checkUpdate: () => call<UpdateInfo>("check_update"),
+  installUpdate: (info: UpdateInfo) => call<void>("install_update", { info }),
 
   // meta
   getMeta: () => call<MetaInfo>("get_meta"),

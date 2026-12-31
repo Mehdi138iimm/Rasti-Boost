@@ -388,6 +388,7 @@ export interface AppConfig {
   start_minimized: boolean;
   autostart: boolean;
   notifications: boolean;
+  auto_update: boolean;
   approved_targets: string[];
   allowlist: string[];
   overlay_prefs: Record<string, OverlayPrefs>;
@@ -473,6 +474,19 @@ export interface SyncSummary {
 export interface BoostResult {
   applied: number;
   total: number;
+}
+
+export interface UpdateInfo {
+  available: boolean;
+  current_version: string;
+  latest_version: string;
+  notes: string;
+  published_at: string;
+  release_url: string;
+  asset_url: string | null;
+  asset_name: string | null;
+  asset_size: number | null;
+  sums_url: string | null;
 }
 
 export type PageKey =

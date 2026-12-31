@@ -104,6 +104,7 @@ let config: AppConfig = {
   start_minimized: false,
   autostart: false,
   notifications: true,
+  auto_update: true,
   approved_targets: ["chrome.exe", "Telegram.exe", "OneDrive.exe", "Discord.exe"],
   allowlist: [],
   overlay_prefs: {},
@@ -546,7 +547,7 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
       ] as T;
     case "get_meta":
       return {
-        version: "0.2.0",
+        version: "0.2.1",
         data_dir: "D:\\RastiBoost\\data",
         elevated: true,
         fps_ready: true,
@@ -593,6 +594,21 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
     case "cloud_import":
       return { exported: false, profiles: 2, games: 1, path: "D:\\OneDrive\\RastiBoost\\rasti-boost-sync.json", exported_at: now() } as T;
     case "open_external":
+      return undefined as T;
+    case "check_update":
+      return {
+        available: false,
+        current_version: "0.2.1",
+        latest_version: "0.2.1",
+        notes: "",
+        published_at: "",
+        release_url: "https://github.com/Mehdi138iimm/Rasti-Boost/releases/latest",
+        asset_url: null,
+        asset_name: null,
+        asset_size: null,
+        sums_url: null,
+      } as T;
+    case "install_update":
       return undefined as T;
     case "lower_priority":
       return { pid: args?.pid, process_name: "chrome.exe", action: "lower_priority", success: true, message: "Priority set to below_normal", change_id: 32 } as T;

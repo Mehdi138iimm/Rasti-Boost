@@ -85,6 +85,16 @@ export default function App() {
         if (meta) setMeta(meta);
         if (snap) setSnapshot(snap);
         if (hist?.length) setHistory(hist);
+        if (cfg.auto_update) {
+          api
+            .checkUpdate()
+            .then((info) => {
+              if (!cancelled && info.available) useAppStore.getState().setUpdate(info);
+            })
+            .catch(() => {
+              /* offline or rate limited: silent */
+            });
+        }
       } catch (err) {
         if (!cancelled) toast(String(err), "error");
       } finally {

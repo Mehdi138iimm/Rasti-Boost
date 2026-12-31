@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 use tauri_plugin_dialog::DialogExt;
 
 mod tray;
+mod updater;
 
 pub struct AppState {
     pub engine: Arc<Engine>,
@@ -408,6 +409,30 @@ fn open_external(url: String) -> Res<()> {
 }
 
 // ---------------------------------------------------------------------------
+// Auto-update
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+async fn check_update() -> Res<updater::UpdateInfo> {
+    tauri::async_runtime::spawn_blocking(updater::check_latest)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle, state: State<'_, AppState>, info: updater::UpdateInfo) -> Res<()> {
+    let path = tauri::async_runtime::spawn_blocking(move || updater::download_update(&info))
+        .await
+        .map_err(|e| e.to_string())??;
+    // Restore temporary system changes before the installer closes this app.
+    let _ = state.engine.restore_all();
+    updater::launch_installer(&path)?;
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    app.exit(0);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 // Meta / misc
 // ---------------------------------------------------------------------------
 
@@ -628,6 +653,8 @@ pub fn run() {
             cloud_export,
             cloud_import,
             open_external,
+            check_update,
+            install_update,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();

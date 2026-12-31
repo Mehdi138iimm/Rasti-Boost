@@ -666,6 +666,9 @@ pub struct AppConfig {
     pub start_minimized: bool,
     pub autostart: bool,
     pub notifications: bool,
+    /// Check GitHub for a newer version and offer to install it.
+    #[serde(default = "default_true")]
+    pub auto_update: bool,
     /// Process names the user explicitly approved for optimization.
     pub approved_targets: Vec<String>,
     /// Process names the user wants protected permanently.
@@ -700,6 +703,7 @@ impl Default for AppConfig {
             start_minimized: false,
             autostart: false,
             notifications: true,
+            auto_update: true,
             approved_targets: vec![
                 "chrome.exe".into(),
                 "msedge.exe".into(),

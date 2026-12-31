@@ -530,6 +530,20 @@ export const dict: Record<Lang, Record<string, string>> = {
     "settings.driver": "درایور گرافیک",
     "settings.driverOld": "قدیمی — به‌روزرسانی توصیه می‌شود",
     "settings.driverOk": "به‌روز",
+
+    "settings.update": "بروزرسانی خودکار",
+    "settings.autoUpdate": "بررسی خودکار نسخه جدید در گیت‌هاب",
+    "settings.checkUpdate": "بررسی بروزرسانی",
+    "settings.checking": "در حال بررسی…",
+    "settings.upToDate": "برنامه به‌روز است (نسخه {version})",
+    "settings.updateAvailable": "نسخه جدید {version} موجود است",
+    "settings.updateError": "بررسی بروزرسانی ناموفق بود",
+    "settings.currentVersion": "نسخه فعلی",
+    "update.banner": "نسخه جدید RASTI BOOST ({version}) آماده است.",
+    "update.install": "نصب بروزرسانی",
+    "update.later": "بعداً",
+    "update.downloading": "در حال دریافت…",
+    "update.started": "نصب‌کننده اجرا شد؛ برنامه بسته می‌شود و بعد از نصب دوباره بازش کنید.",
   },
 
   en: {
@@ -1059,6 +1073,20 @@ export const dict: Record<Lang, Record<string, string>> = {
     "settings.driver": "GPU driver",
     "settings.driverOld": "Old — an update is recommended",
     "settings.driverOk": "Up to date",
+
+    "settings.update": "Automatic updates",
+    "settings.autoUpdate": "Check GitHub for a new version automatically",
+    "settings.checkUpdate": "Check for updates",
+    "settings.checking": "Checking…",
+    "settings.upToDate": "RASTI BOOST is up to date (version {version})",
+    "settings.updateAvailable": "New version {version} is available",
+    "settings.updateError": "Could not check for updates",
+    "settings.currentVersion": "Current version",
+    "update.banner": "New RASTI BOOST version ({version}) is ready.",
+    "update.install": "Install update",
+    "update.later": "Later",
+    "update.downloading": "Downloading…",
+    "update.started": "The installer started; the app closes now. Open RASTI BOOST again after the install.",
   },
 };
 

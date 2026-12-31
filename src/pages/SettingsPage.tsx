@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cloud, FolderOpen, Globe, Info, RotateCcw, Save, Settings, ShieldCheck, SlidersHorizontal, Upload, Download, X, Zap, Plus } from "lucide-react";
+import { Cloud, FolderOpen, Globe, Info, RefreshCw, RotateCcw, Save, Settings, ShieldCheck, SlidersHorizontal, Upload, Download, X, Zap, Plus } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx } from "../lib/format";
 import { api } from "../services/api";
@@ -18,8 +18,12 @@ export default function SettingsPage() {
   const snapshot = useAppStore((s) => s.snapshot);
   const setSnapshot = useAppStore((s) => s.setSnapshot);
   const toast = useAppStore((s) => s.toast);
+  const update = useAppStore((s) => s.update);
+  const setUpdate = useAppStore((s) => s.setUpdate);
 
   const [draft, setDraft] = useState<AppConfig | null>(config);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [targetInput, setTargetInput] = useState("");
   const [allowInput, setAllowInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -118,6 +122,25 @@ export default function SettingsPage() {
       toast(String(err), "error");
     } finally {
       setCloudBusy(false);
+    }
+  };
+
+  const checkUpdate = async () => {
+    setUpdateChecking(true);
+    setUpdateMsg(null);
+    try {
+      const info = await api.checkUpdate();
+      if (info.available) {
+        setUpdate(info);
+        setUpdateMsg(t("settings.updateAvailable", { version: info.latest_version }));
+      } else {
+        setUpdate(null);
+        setUpdateMsg(t("settings.upToDate", { version: info.current_version }));
+      }
+    } catch {
+      setUpdateMsg(t("settings.updateError"));
+    } finally {
+      setUpdateChecking(false);
     }
   };
 
@@ -371,6 +394,41 @@ export default function SettingsPage() {
               {t("settings.cloudImport")}
             </Button>
           </div>
+        </Card>
+
+        <Card title={t("settings.update")} icon={<RefreshCw className="w-4 h-4" />}>
+          <div className="flex flex-col divide-y divide-ink-700/40">
+            <SwitchRow
+              label={t("settings.autoUpdate")}
+              checked={draft.auto_update}
+              onChange={(v) => patch({ auto_update: v })}
+            />
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-[11.5px] text-slate-400">
+              {t("settings.currentVersion")}: <span className="ltr text-slate-200">{meta?.version ?? "—"}</span>
+              {update?.available && (
+                <span className="ms-2 text-neon-300">
+                  {t("settings.updateAvailable", { version: update.latest_version })}
+                </span>
+              )}
+              {updateMsg && !update?.available && <span className="ms-2 text-slate-400">{updateMsg}</span>}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<RefreshCw />}
+              disabled={updateChecking}
+              onClick={() => void checkUpdate()}
+            >
+              {updateChecking ? t("settings.checking") : t("settings.checkUpdate")}
+            </Button>
+          </div>
+          {update?.available && (
+            <p className="mt-2 text-[11px] text-slate-500 leading-5">
+              {t("update.banner", { version: update.latest_version })}
+            </p>
+          )}
         </Card>
 
         <Card title={t("settings.about")} icon={<Info className="w-4 h-4" />}>

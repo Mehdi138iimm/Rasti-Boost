@@ -1,6 +1,7 @@
-import type { ComponentType, ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Activity,
+  Download,
   CircleAlert,
   CircleCheck,
   Cpu,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx, formatPercent } from "../lib/format";
+import { api } from "../services/api";
 import { useAppStore } from "../store/useAppStore";
 import type { OptimizationMode, PageKey } from "../types";
 
@@ -254,6 +256,55 @@ function Toasts() {
   );
 }
 
+function UpdateBanner() {
+  const { t } = useI18n();
+  const update = useAppStore((s) => s.update);
+  const setUpdate = useAppStore((s) => s.setUpdate);
+  const toast = useAppStore((s) => s.toast);
+  const [busy, setBusy] = useState(false);
+  if (!update || !update.available) return null;
+
+  const install = async () => {
+    setBusy(true);
+    toast(t("update.downloading"), "info");
+    try {
+      await api.installUpdate(update);
+      toast(t("update.started"), "success");
+    } catch (err) {
+      toast(String(err), "error");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mb-4 rounded-2xl border border-neon-400/35 bg-gradient-to-l from-neon-400/12 to-violet-500/10 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-2.5 text-[12.5px] text-slate-100">
+        <Download className="w-4 h-4 text-neon-400 shrink-0" />
+        <span>{t("update.banner", { version: update.latest_version })}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void install()}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-neon-400/25 border border-neon-400/40 px-3 py-1.5 text-[12px] text-neon-100 hover:bg-neon-400/35 disabled:opacity-50"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {busy ? t("update.downloading") : t("update.install")}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setUpdate(null)}
+          className="rounded-xl px-2.5 py-1.5 text-[12px] text-slate-400 hover:text-slate-200 disabled:opacity-50"
+        >
+          {t("update.later")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Layout({
   children,
   onToggleMonitoring,
@@ -272,8 +323,11 @@ export function Layout({
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar onToggleMonitoring={onToggleMonitoring} onModeChange={onModeChange} busy={busy} />
         <main className="flex-1 overflow-y-auto px-6 py-5">
-          <div className="max-w-[1500px] mx-auto fade-in" key={page}>
-            {children}
+          <div className="max-w-[1500px] mx-auto">
+            <UpdateBanner />
+            <div className="fade-in" key={page}>
+              {children}
+            </div>
           </div>
         </main>
       </div>

@@ -6,6 +6,7 @@ import type {
   MetaInfo,
   PageKey,
   Snapshot,
+  UpdateInfo,
 } from "../types";
 
 export interface Toast {
@@ -22,6 +23,8 @@ interface AppStore {
   page: PageKey;
   toasts: Toast[];
   event: GameSessionEvent | null;
+  update: UpdateInfo | null;
+  setUpdate: (u: UpdateInfo | null) => void;
   setPage: (p: PageKey) => void;
   setSnapshot: (s: Snapshot) => void;
   setHistory: (h: HistoryPoint[] | ((prev: HistoryPoint[]) => HistoryPoint[])) => void;
@@ -54,6 +57,8 @@ export const useAppStore = create<AppStore>((set) => ({
   page: pageFromHash(),
   toasts: [],
   event: null,
+  update: null,
+  setUpdate: (update) => set({ update }),
   setPage: (page) => set({ page }),
   setSnapshot: (snapshot) => set({ snapshot }),
   setHistory: (history) =>
