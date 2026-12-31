@@ -6,6 +6,7 @@
 
 #![cfg(windows)]
 
+use crate::gpu_nvml::{GpuSensors, NvmlSample};
 use crate::types::{CpuStats, DiskStats, GpuStats, MemoryStats, NetworkStats};
 use crate::winapi;
 use std::time::Instant;
@@ -29,6 +30,7 @@ pub struct Telemetry {
     gpu_dedicated: Option<PdhCounter>,
     gpu_shared: Option<PdhCounter>,
     thermal: Option<PdhCounter>,
+    sensors: GpuSensors,
     gpu_name: String,
     disks: Option<Disks>,
     networks: Option<Networks>,
@@ -74,11 +76,15 @@ impl Telemetry {
             unsafe { PdhCollectQueryData(query) };
         }
 
-        let gpu_name = winapi::read_hklm_string(
-            r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000",
-            "DriverDesc",
-        )
-        .unwrap_or_else(|| "GPU".to_string());
+        // Optional NVIDIA driver sensors (temperature, fan, clocks, VRAM).
+        let sensors = GpuSensors::load();
+        let gpu_name = sensors.name().unwrap_or_else(|| {
+            winapi::read_hklm_string(
+                r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000",
+                "DriverDesc",
+            )
+            .unwrap_or_else(|| "GPU".to_string())
+        });
 
         Self {
             query,
@@ -86,6 +92,7 @@ impl Telemetry {
             gpu_dedicated,
             gpu_shared,
             thermal,
+            sensors,
             gpu_name,
             disks: Disks::new_with_refreshed_list().ok(),
             networks: Networks::new_with_refreshed_list().ok(),
@@ -221,17 +228,27 @@ impl Telemetry {
             unsafe { PdhCollectQueryData(self.query) };
         }
 
-        let gpu_usage = self
-            .gpu_util
-            .as_ref()
-            .and_then(|c| self.sum_counter(c, Some("engtype_3d")))
-            .map(|v| v.clamp(0.0, 100.0) as f32);
+        let nv: Option<NvmlSample> = self.sensors.sample();
 
-        let dedicated = self
-            .gpu_dedicated
+        let gpu_usage = nv
             .as_ref()
-            .and_then(|c| self.sum_counter(c, None))
-            .map(|v| v.max(0.0) as u64);
+            .and_then(|n| n.utilization_percent)
+            .or_else(|| {
+                self.gpu_util
+                    .as_ref()
+                    .and_then(|c| self.sum_counter(c, Some("engtype_3d")))
+                    .map(|v| v.clamp(0.0, 100.0) as f32)
+            });
+
+        let dedicated = nv
+            .as_ref()
+            .and_then(|n| n.memory_used_bytes)
+            .or_else(|| {
+                self.gpu_dedicated
+                    .as_ref()
+                    .and_then(|c| self.sum_counter(c, None))
+                    .map(|v| v.max(0.0) as u64)
+            });
 
         let shared = self
             .gpu_shared
@@ -240,13 +257,25 @@ impl Telemetry {
             .map(|v| v.max(0.0) as u64);
 
         if gpu_usage.is_some() || dedicated.is_some() || shared.is_some() {
+            let name = nv
+                .as_ref()
+                .map(|n| n.name.clone())
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| self.gpu_name.clone());
             self.gpu = Some(GpuStats {
-                name: self.gpu_name.clone(),
+                name,
                 usage_percent: gpu_usage,
                 dedicated_bytes: dedicated,
+                memory_total_bytes: nv.as_ref().and_then(|n| n.memory_total_bytes),
                 shared_bytes: shared,
-                temperature_c: None,
-                source: "PDH (GPU Engine / GPU Adapter Memory)".into(),
+                temperature_c: nv.as_ref().and_then(|n| n.temperature_c),
+                fan_percent: nv.as_ref().and_then(|n| n.fan_percent),
+                clock_mhz: nv.as_ref().and_then(|n| n.clock_mhz),
+                source: if nv.is_some() {
+                    "NVML (NVIDIA driver sensors)".into()
+                } else {
+                    "PDH (GPU Engine / GPU Adapter Memory)".into()
+                },
             });
         } else {
             self.gpu = None;

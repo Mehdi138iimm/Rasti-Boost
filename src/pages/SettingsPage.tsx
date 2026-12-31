@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Globe, Info, RotateCcw, Save, Settings, ShieldCheck, SlidersHorizontal, X, Zap, Plus } from "lucide-react";
+import { Cloud, FolderOpen, Globe, Info, RotateCcw, Save, Settings, ShieldCheck, SlidersHorizontal, Upload, Download, X, Zap, Plus } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx } from "../lib/format";
 import { api } from "../services/api";
@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [targetInput, setTargetInput] = useState("");
   const [allowInput, setAllowInput] = useState("");
   const [saving, setSaving] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
 
   useEffect(() => {
     setDraft(config);
@@ -45,7 +46,7 @@ export default function SettingsPage() {
     try {
       const payload: AppConfig = {
         ...draft,
-        presentmon_path: draft.presentmon_path?.trim() ? draft.presentmon_path.trim() : null,
+        sync_dir: draft.sync_dir?.trim() ? draft.sync_dir.trim() : null,
       };
       const next = await api.updateConfig(payload);
       setConfig(next);
@@ -66,6 +67,58 @@ export default function SettingsPage() {
 
   const removeFrom = (field: "approved_targets" | "allowlist", name: string) => {
     patch({ [field]: draft[field].filter((x) => x !== name) } as Partial<AppConfig>);
+  };
+
+  const pickCloudFolder = async () => {
+    if (!draft) return;
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      const next = await api.updateConfig({ ...draft, sync_dir: dir });
+      setConfig(next);
+      setDraft(next);
+    } catch (err) {
+      toast(String(err), "error");
+    }
+  };
+
+  const cloudExport = async () => {
+    const dir = (draft.sync_dir ?? "").trim();
+    if (!dir) {
+      toast(t("settings.cloudNoDir"), "info");
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const res = await api.cloudExport(dir);
+      toast(t("settings.cloudExported", { profiles: res.profiles, games: res.games }), "success");
+    } catch (err) {
+      toast(String(err), "error");
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const cloudImport = async () => {
+    const dir = (draft.sync_dir ?? "").trim();
+    if (!dir) {
+      toast(t("settings.cloudNoDir"), "info");
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const res = await api.cloudImport(dir);
+      toast(t("settings.cloudImported", { profiles: res.profiles, games: res.games }), "success");
+      const next = await api.getConfig();
+      if (next) {
+        setConfig(next);
+        setDraft(next);
+      }
+    } catch (err) {
+      toast(String(err), "error");
+    } finally {
+      setCloudBusy(false);
+    }
   };
 
   const restoreNow = async () => {
@@ -224,6 +277,11 @@ export default function SettingsPage() {
               checked={draft.notifications}
               onChange={(v) => patch({ notifications: v })}
             />
+            <SwitchRow
+              label={t("settings.hotkey")}
+              checked={draft.hotkey_enabled}
+              onChange={(v) => patch({ hotkey_enabled: v })}
+            />
           </div>
         </Card>
 
@@ -297,23 +355,21 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <Card title={t("settings.presentmon")} icon={<Bell className="w-4 h-4" />}>
-          <Field label={t("settings.presentmonPath")} hint={t("settings.presentmonHint")}>
-            <input
-              value={draft.presentmon_path ?? ""}
-              onChange={(e) => patch({ presentmon_path: e.target.value || null })}
-              placeholder="C:\\Tools\\PresentMon\\PresentMon.exe"
-              className={cx(inputClass, "ltr")}
-            />
-          </Field>
-          <div className="mt-2 flex items-center gap-2">
-            {meta?.presentmon ? (
-              <Badge tone="good">
-                <span className="ltr">{meta.presentmon}</span>
-              </Badge>
-            ) : (
-              <Badge tone="warn">{t("settings.presentmonMissing")}</Badge>
-            )}
+        <Card title={t("settings.cloud")} icon={<Cloud className="w-4 h-4" />}>
+          <p className="text-[11px] text-slate-500 leading-4 mb-2">{t("settings.cloudHint")}</p>
+          <div className="rounded-xl border border-ink-700/60 bg-ink-850/70 px-3 py-2 text-[11.5px] text-slate-300 ltr truncate" title={draft.sync_dir ?? ""}>
+            {draft.sync_dir || t("settings.cloudAuto")}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" icon={<FolderOpen />} onClick={() => void pickCloudFolder()}>
+              {t("settings.cloudPick")}
+            </Button>
+            <Button variant="outline" size="sm" icon={<Upload />} disabled={cloudBusy || !draft.sync_dir} onClick={() => void cloudExport()}>
+              {t("settings.cloudExport")}
+            </Button>
+            <Button variant="outline" size="sm" icon={<Download />} disabled={cloudBusy || !draft.sync_dir} onClick={() => void cloudImport()}>
+              {t("settings.cloudImport")}
+            </Button>
           </div>
         </Card>
 
@@ -336,6 +392,25 @@ export default function SettingsPage() {
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">{t("common.cpu")}</span>
               <span className="ltr truncate max-w-[300px]">{meta?.cpu_name ?? "—"}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">{t("settings.driver")}</span>
+              <span className="ltr truncate max-w-[300px]">
+                {meta?.gpu_driver_version
+                  ? `${meta.gpu_driver_version}${meta.gpu_driver_date ? ` (${meta.gpu_driver_date})` : ""}`
+                  : "—"}
+              </span>
+            </div>
+            {meta?.driver_age_days != null && (
+              <div className="flex justify-end">
+                <Badge tone={meta.driver_age_days > 365 ? "warn" : "good"}>
+                  {meta.driver_age_days > 365 ? t("settings.driverOld") : t("settings.driverOk")}
+                </Badge>
+              </div>
+            )}
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">{t("settings.portable")}</span>
+              <span>{meta?.portable ? t("settings.portableYes") : t("settings.portableNo")}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">{t("settings.elevated")}</span>

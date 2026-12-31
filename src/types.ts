@@ -90,8 +90,11 @@ export interface GpuStats {
   name: string;
   usage_percent: number | null;
   dedicated_bytes: number | null;
+  memory_total_bytes: number | null;
   shared_bytes: number | null;
   temperature_c: number | null;
+  fan_percent: number | null;
+  clock_mhz: number | null;
   source: string;
 }
 
@@ -317,6 +320,36 @@ export interface BenchmarkComparison {
   explanation: string;
 }
 
+export interface FpsStats {
+  fps: number | null;
+  frame_time_ms: number | null;
+  fps_low_1: number | null;
+  pid: number | null;
+  process_name: string | null;
+  source: string;
+}
+
+export interface OsdConfig {
+  enabled: boolean;
+  position: "top_left" | "top_center" | "top_right" | "bottom_left" | "bottom_right";
+  opacity: number;
+  scale: number;
+  show_fps: boolean;
+  show_frametime: boolean;
+  show_fps_low: boolean;
+  show_cpu: boolean;
+  show_cpu_clock: boolean;
+  show_gpu: boolean;
+  show_gpu_details: boolean;
+  show_ram: boolean;
+  show_temperature: boolean;
+  show_fan: boolean;
+  show_ping: boolean;
+  show_clock: boolean;
+  show_game: boolean;
+  ping_host: string;
+}
+
 export interface Snapshot {
   ts: number;
   cpu: CpuStats;
@@ -332,6 +365,8 @@ export interface Snapshot {
   session: SessionInfo | null;
   pending_plan: PlanItem[];
   app_self: ProcessBrief | null;
+  fps: FpsStats | null;
+  ping: number | null;
 }
 
 export interface OverlayPrefs {
@@ -356,7 +391,9 @@ export interface AppConfig {
   approved_targets: string[];
   allowlist: string[];
   overlay_prefs: Record<string, OverlayPrefs>;
-  presentmon_path: string | null;
+  hotkey_enabled: boolean;
+  sync_dir: string | null;
+  osd: OsdConfig;
 }
 
 export interface HistoryPoint {
@@ -397,9 +434,45 @@ export interface MetaInfo {
   version: string;
   data_dir: string;
   elevated: boolean;
-  presentmon: string | null;
+  fps_ready: boolean;
+  fps_reason: string | null;
+  gpu_driver_version: string | null;
+  gpu_driver_date: string | null;
+  driver_age_days: number | null;
+  portable: boolean;
   os: string;
   cpu_name: string;
+}
+
+export interface CleanCategory {
+  id: string;
+  bytes: number;
+  files: number;
+}
+
+export interface CleanReport {
+  categories: CleanCategory[];
+  total_bytes: number;
+  total_files: number;
+}
+
+export interface CleanResult {
+  freed_bytes: number;
+  deleted_files: number;
+  failed_files: number;
+}
+
+export interface SyncSummary {
+  exported: boolean;
+  profiles: number;
+  games: number;
+  path: string;
+  exported_at: number;
+}
+
+export interface BoostResult {
+  applied: number;
+  total: number;
 }
 
 export type PageKey =
@@ -411,5 +484,8 @@ export type PageKey =
   | "games"
   | "profiles"
   | "benchmark"
+  | "osd"
+  | "cleaner"
+  | "tips"
   | "history"
   | "settings";

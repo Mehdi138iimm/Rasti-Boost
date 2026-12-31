@@ -242,8 +242,12 @@ pub struct GpuStats {
     pub name: String,
     pub usage_percent: Option<f32>,
     pub dedicated_bytes: Option<u64>,
+    pub memory_total_bytes: Option<u64>,
     pub shared_bytes: Option<u64>,
     pub temperature_c: Option<f32>,
+    /// Fan speed in percent (0..100) when the GPU exposes it.
+    pub fan_percent: Option<f32>,
+    pub clock_mhz: Option<u32>,
     pub source: String,
 }
 
@@ -532,6 +536,76 @@ pub struct BenchmarkComparison {
 }
 
 // ---------------------------------------------------------------------------
+// FPS / OSD
+// ---------------------------------------------------------------------------
+
+/// Live frame-rate data from the built-in ETW frame monitor (present events of
+/// the game, read passively with no external app or injection). `None` fields
+/// mean the metric is not available.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FpsStats {
+    pub fps: Option<f32>,
+    pub frame_time_ms: Option<f32>,
+    pub fps_low_1: Option<f32>,
+    pub pid: Option<u32>,
+    pub process_name: Option<String>,
+    pub source: String,
+}
+
+/// Configuration for the in-game OSD overlay window.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OsdConfig {
+    pub enabled: bool,
+    /// One of: top_left, top_center, top_right, bottom_left, bottom_right.
+    pub position: String,
+    pub opacity: f32,
+    pub scale: f32,
+    pub show_fps: bool,
+    pub show_frametime: bool,
+    pub show_fps_low: bool,
+    pub show_cpu: bool,
+    pub show_cpu_clock: bool,
+    pub show_gpu: bool,
+    /// GPU temperature, fan speed and VRAM usage.
+    pub show_gpu_details: bool,
+    pub show_ram: bool,
+    /// CPU and GPU temperature.
+    pub show_temperature: bool,
+    pub show_fan: bool,
+    pub show_ping: bool,
+    pub show_clock: bool,
+    pub show_game: bool,
+    /// Host used for the latency (ping) row.
+    pub ping_host: String,
+}
+
+impl Default for OsdConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            position: "top_left".into(),
+            opacity: 0.85,
+            scale: 1.0,
+            show_fps: true,
+            show_frametime: true,
+            show_fps_low: true,
+            show_cpu: true,
+            show_cpu_clock: false,
+            show_gpu: true,
+            show_gpu_details: true,
+            show_ram: true,
+            show_temperature: true,
+            show_fan: true,
+            show_ping: true,
+            show_clock: true,
+            show_game: true,
+            ping_host: "8.8.8.8".into(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Snapshot
 // ---------------------------------------------------------------------------
 
@@ -551,6 +625,9 @@ pub struct Snapshot {
     pub session: Option<SessionInfo>,
     pub pending_plan: Vec<PlanItem>,
     pub app_self: Option<ProcessBrief>,
+    pub fps: Option<FpsStats>,
+    /// Round-trip time in milliseconds for the OSD latency row, when measured.
+    pub ping: Option<f32>,
 }
 
 // ---------------------------------------------------------------------------
@@ -558,6 +635,7 @@ pub struct Snapshot {
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct OverlayPrefs {
     pub manage: bool,
     pub lower_priority: bool,
@@ -593,7 +671,18 @@ pub struct AppConfig {
     /// Process names the user wants protected permanently.
     pub allowlist: Vec<String>,
     pub overlay_prefs: BTreeMap<String, OverlayPrefs>,
-    pub presentmon_path: Option<String>,
+    /// Global Ctrl+Alt+B "Boost Now" hotkey.
+    #[serde(default = "default_true")]
+    pub hotkey_enabled: bool,
+    /// Folder synced by OneDrive / Google Drive / Dropbox for cloud sync.
+    #[serde(default)]
+    pub sync_dir: Option<String>,
+    #[serde(default)]
+    pub osd: OsdConfig,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for AppConfig {
@@ -627,7 +716,9 @@ impl Default for AppConfig {
             ],
             allowlist: vec![],
             overlay_prefs: BTreeMap::new(),
-            presentmon_path: None,
+            hotkey_enabled: true,
+            sync_dir: None,
+            osd: OsdConfig::default(),
         }
     }
 }

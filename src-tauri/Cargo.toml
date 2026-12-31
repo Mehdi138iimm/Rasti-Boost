@@ -26,3 +26,6 @@ serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 rasti-core = { path = "../crates/rasti-core" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

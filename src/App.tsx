@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "./components/Layout";
 import { I18nContext, makeTranslator, type I18n, type Lang } from "./i18n";
-import { api, isTauri, onGameEvent, onSnapshot } from "./services/api";
+
+import { api, isTauri, onBoostNow, onGameEvent, onSnapshot } from "./services/api";
 import { useAppStore } from "./store/useAppStore";
 import type { HistoryPoint, OptimizationMode, Snapshot } from "./types";
 import Dashboard from "./pages/Dashboard";
@@ -12,6 +13,9 @@ import Overlays from "./pages/Overlays";
 import GameLibrary from "./pages/GameLibrary";
 import Profiles from "./pages/Profiles";
 import Benchmark from "./pages/Benchmark";
+import OsdPage from "./pages/Osd";
+import Cleaner from "./pages/Cleaner";
+import Tips from "./pages/Tips";
 import HistoryPage from "./pages/HistoryPage";
 import SettingsPage from "./pages/SettingsPage";
 
@@ -119,7 +123,18 @@ export default function App() {
         unSnap = fnSnap;
         const fnEvent = await onGameEvent((ev) => {
           setEvent(ev);
-          toast(ev.message || ev.game_name, ev.kind === "ended" ? "info" : "success");
+          const st = useAppStore.getState();
+          if (st.config?.notifications !== false) {
+            const tr = makeTranslator(langRef.current);
+            const text =
+              ev.kind === "ended"
+                ? tr("gameEvent.ended", { count: Number(/(\d+)/.exec(ev.message)?.[1] ?? 0) })
+                : tr("gameEvent.started", {
+                    game: ev.game_name,
+                    mode: tr(`mode.${st.snapshot?.mode ?? "balanced"}`),
+                  });
+            toast(text, ev.kind === "ended" ? "info" : "success");
+          }
           api
             .getSnapshot()
             .then((s) => {
@@ -152,6 +167,50 @@ export default function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Global Ctrl+Alt+B hotkey feedback ("Boost Now").
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    let un: (() => void) | undefined;
+    onBoostNow((e) => {
+      const tr = makeTranslator(langRef.current);
+      toast(e.applied > 0 ? tr("hotkey.applied", { applied: e.applied }) : tr("hotkey.none"), e.applied > 0 ? "success" : "info");
+      api
+        .getSnapshot()
+        .then((s) => {
+          if (!s) return;
+          const st = useAppStore.getState();
+          st.setSnapshot(s);
+          st.setHistory((prev) => {
+            if (prev.length && prev[prev.length - 1].ts >= s.ts) return prev;
+            return [...prev.slice(-299), pointFromSnapshot(s)];
+          });
+        })
+        .catch(() => {});
+    }).then((fn) => (disposed ? fn() : (un = fn)));
+    return () => {
+      disposed = true;
+      un?.();
+    };
+  }, [toast]);
+
+  // One-time notice when the GPU driver looks old.
+  useEffect(() => {
+    if (!booted) return;
+    const m = useAppStore.getState().meta;
+    if (!m || m.driver_age_days == null || m.driver_age_days <= 365) return;
+    const key = `rasti.driverNotice.${m.gpu_driver_version ?? "unknown"}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      /* ignore storage errors */
+    }
+    if (useAppStore.getState().config?.notifications !== false) {
+      toast(t("driver.outdated", { days: m.driver_age_days }), "info");
+    }
+  }, [booted, t, toast]);
 
   const toggleMonitoring = useCallback(async () => {
     const cur = useAppStore.getState().snapshot?.monitoring ?? false;
@@ -245,6 +304,12 @@ export default function App() {
           <Profiles />
         ) : page === "benchmark" ? (
           <Benchmark />
+        ) : page === "osd" ? (
+          <OsdPage />
+        ) : page === "cleaner" ? (
+          <Cleaner />
+        ) : page === "tips" ? (
+          <Tips />
         ) : page === "history" ? (
           <HistoryPage />
         ) : (

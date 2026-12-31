@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Pencil, Plus, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
+import { Check, Download, Pencil, Plus, Share2, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx } from "../lib/format";
 import { api } from "../services/api";
@@ -176,15 +176,41 @@ export default function Profiles() {
     }
   };
 
+  const exportProfile = async (p: GameProfile) => {
+    try {
+      const path = await api.exportProfile(p.id);
+      if (path) toast(t("profiles.exported"), "success");
+    } catch (err) {
+      toast(String(err), "error");
+    }
+  };
+
+  const importProfile = async () => {
+    try {
+      const created = await api.importProfile();
+      if (created) {
+        toast(t("profiles.imported", { name: created.name }), "success");
+        reload();
+      }
+    } catch (err) {
+      toast(String(err), "error");
+    }
+  };
+
   const overlayName = (id: string) => overlays.find((o) => o.id === id)?.name ?? id;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-slate-500">{t("profiles.subtitle")}</p>
-        <Button variant="primary" size="sm" icon={<Plus />} onClick={openNew}>
-          {t("profiles.new")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" icon={<Download />} onClick={() => void importProfile()}>
+            {t("profiles.import")}
+          </Button>
+          <Button variant="primary" size="sm" icon={<Plus />} onClick={openNew}>
+            {t("profiles.new")}
+          </Button>
+        </div>
       </div>
 
       {profiles.length === 0 ? (
@@ -213,6 +239,9 @@ export default function Profiles() {
                   <div className="text-[11px] text-slate-500 mt-1">{t(`mode.${p.mode}.desc`)}</div>
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
+                  <IconButton title={t("profiles.export")} onClick={() => void exportProfile(p)}>
+                    <Share2 />
+                  </IconButton>
                   <IconButton title={t("profiles.edit")} onClick={() => openEdit(p)}>
                     <Pencil />
                   </IconButton>

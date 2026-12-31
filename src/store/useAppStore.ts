@@ -32,7 +32,7 @@ interface AppStore {
   dismissToast: (id: number) => void;
 }
 
-const PAGES: PageKey[] = ["dashboard", "processes", "cpu", "ram", "overlays", "games", "profiles", "benchmark", "history", "settings"];
+const PAGES: PageKey[] = ["dashboard", "processes", "cpu", "ram", "overlays", "games", "profiles", "benchmark", "osd", "cleaner", "tips", "history", "settings"];
 
 function pageFromHash(): PageKey {
   try {

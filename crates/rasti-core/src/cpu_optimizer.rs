@@ -107,7 +107,13 @@ pub fn build_plan(
         });
     }
 
-    // Cap the number of actions per session so we never flood the scheduler.
+    // Keep the heaviest processes when more than 24 candidates exist: sort by
+    // current CPU usage (from the process snapshot) before capping the plan.
+    plan.sort_by(|a, b| {
+        let ca = processes.iter().find(|p| p.pid == a.pid).map(|p| p.cpu_usage).unwrap_or(0.0);
+        let cb = processes.iter().find(|p| p.pid == b.pid).map(|p| p.cpu_usage).unwrap_or(0.0);
+        cb.partial_cmp(&ca).unwrap_or(std::cmp::Ordering::Equal)
+    });
     plan.truncate(24);
     plan
 }

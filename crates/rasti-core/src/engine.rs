@@ -3,16 +3,20 @@
 //! around this type.
 
 use crate::benchmark_engine::{self, BenchmarkState};
+use crate::cleaner::{self, CleanReport, CleanResult};
 use crate::configuration;
 use crate::cpu_optimizer;
 use crate::database::{now_ts, Database};
+use crate::fps_monitor::{self, FrameMonitor};
 use crate::game_detector::{self, GameCandidate};
 use crate::overlay_detector;
+use crate::ping::PingMonitor;
 use crate::power_plan;
 use crate::process_manager::{self, ProcessEnumerator};
 use crate::ram_manager::{MemoryInsight, RamMonitor};
 use crate::restoration_engine::{self, RestoreOutcome};
 use crate::security;
+use crate::sync::{self, SyncProfile, SyncSummary};
 use crate::telemetry::Telemetry;
 use crate::types::*;
 use crate::winapi;
@@ -74,6 +78,11 @@ struct Inner {
     benchmark: Option<BenchmarkState>,
     events: Vec<GameSessionEvent>,
     last_snapshot: Option<Snapshot>,
+    /// Last snapshot timestamp that was appended to the history graph.
+    last_history_ts: i64,
+    frames: FrameMonitor,
+    ping: PingMonitor,
+    fps_samples: VecDeque<f32>,
 }
 
 pub struct Engine {
@@ -128,6 +137,10 @@ impl Engine {
             benchmark: None,
             events: Vec::new(),
             last_snapshot: None,
+            last_history_ts: 0,
+            frames: FrameMonitor::new(),
+            ping: PingMonitor::new(),
+            fps_samples: VecDeque::with_capacity(600),
         };
 
         Ok(Arc::new(Self {
@@ -163,6 +176,7 @@ impl Engine {
         // Changing thresholds/targets invalidates a pending plan.
         if let Ok(mut inner) = self.inner.lock() {
             inner.pending_plan.clear();
+            inner.ping.set_host(&cfg.osd.ping_host);
         }
         Ok(cfg)
     }
@@ -228,6 +242,55 @@ impl Engine {
             Self::advance_game_state(&mut inner, &cfg, &processes, &games, &mut self.db.clone());
         }
 
+        // Frame rate from our own ETW present monitor (no external app).
+        let active_pid = inner.active_game.as_ref().map(|g| g.pid);
+        let foreground_pid = processes
+            .iter()
+            .find(|p| p.is_foreground && p.has_window)
+            .map(|p| p.pid);
+        let fps_sample = inner.frames.fps_for(active_pid.or(foreground_pid));
+        let frame_source = "RASTI frame monitor (ETW present events)";
+        let (fps_stats, fps_avg, fps_low, frame_time) = match fps_sample {
+            Some(s) => {
+                inner.fps_samples.push_back(s.fps);
+                while inner.fps_samples.len() > 600 {
+                    inner.fps_samples.pop_front();
+                }
+                let values: Vec<f32> = inner.fps_samples.iter().cloned().collect();
+                let low = fps_monitor::low_one_percent(&values);
+                let process_name = processes.iter().find(|p| p.pid == s.pid).map(|p| p.name.clone());
+                let stats = FpsStats {
+                    fps: Some(s.fps),
+                    frame_time_ms: Some(s.frame_time_ms),
+                    fps_low_1: low,
+                    pid: Some(s.pid),
+                    process_name,
+                    source: frame_source.into(),
+                };
+                (Some(stats), Some(s.fps), low, Some(s.frame_time_ms))
+            }
+            None => {
+                inner.fps_samples.clear();
+                if inner.frames.is_available() {
+                    (
+                        Some(FpsStats {
+                            fps: None,
+                            frame_time_ms: None,
+                            fps_low_1: None,
+                            pid: None,
+                            process_name: None,
+                            source: frame_source.into(),
+                        }),
+                        None,
+                        None,
+                        None,
+                    )
+                } else {
+                    (None, None, None, None)
+                }
+            }
+        };
+
         // Accumulate session + benchmark statistics
         if let Some(session) = inner.session.as_mut() {
             session.cpu_samples.push(cpu.usage_percent);
@@ -238,6 +301,7 @@ impl Engine {
             if session.cpu_samples.len() > 7200 {
                 session.cpu_samples.drain(0..1800);
                 session.ram_samples.drain(0..1800);
+                session.gpu_samples.drain(0..1800.min(session.gpu_samples.len()));
             }
         }
         if let Some(bench) = inner.benchmark.as_mut() {
@@ -251,27 +315,31 @@ impl Engine {
                 ram_percent: memory.percent,
                 gpu_percent: gpu.as_ref().and_then(|g| g.usage_percent),
                 gpu_mem_bytes: gpu.as_ref().and_then(|g| g.dedicated_bytes),
-                fps_avg: None,
-                fps_low_1: None,
-                frame_time_ms: None,
+                fps_avg,
+                fps_low_1: fps_low,
+                frame_time_ms: frame_time,
                 background_processes: bg.len(),
                 background_cpu_percent: bg.iter().map(|p| p.cpu_usage).sum(),
             });
         }
 
-        // History for graphs (keep ~4 minutes at 1s cadence)
-        inner.history.push_back(HistoryPoint {
-            ts,
-            cpu: cpu.usage_percent,
-            ram: memory.percent,
-            gpu: gpu.as_ref().and_then(|g| g.usage_percent),
-            disk_read: disk.read_bytes_per_sec,
-            disk_write: disk.write_bytes_per_sec,
-            net_rx: network.rx_bytes_per_sec,
-            net_tx: network.tx_bytes_per_sec,
-        });
-        while inner.history.len() > 300 {
-            inner.history.pop_front();
+        // History for graphs, sampled at the configured graph interval.
+        let graph_ms = cfg.graph_interval_ms.max(250) as i64;
+        if ts - inner.last_history_ts >= graph_ms / 1000 {
+            inner.last_history_ts = ts;
+            inner.history.push_back(HistoryPoint {
+                ts,
+                cpu: cpu.usage_percent,
+                ram: memory.percent,
+                gpu: gpu.as_ref().and_then(|g| g.usage_percent),
+                disk_read: disk.read_bytes_per_sec,
+                disk_write: disk.write_bytes_per_sec,
+                net_rx: network.rx_bytes_per_sec,
+                net_tx: network.tx_bytes_per_sec,
+            });
+            while inner.history.len() > 300 {
+                inner.history.pop_front();
+            }
         }
 
         // Summary
@@ -347,6 +415,8 @@ impl Engine {
             session: session_info,
             pending_plan: inner.pending_plan.clone(),
             app_self,
+            fps: fps_stats,
+            ping: inner.ping.value(),
         };
         inner.last_snapshot = Some(snapshot.clone());
         snapshot
@@ -367,6 +437,58 @@ impl Engine {
         })
     }
 
+    /// End the current game session, restore every temporary change and log it.
+    fn end_active_game(inner: &mut Inner, active: &ActiveGame, db: &mut Arc<Database>) {
+        let restored = restoration_engine::restore_all_pending(db);
+        if let Ok(Some(prev)) = power_plan::restore_previous() {
+            db.log(
+                "power_plan",
+                &active.name,
+                &format!("restored power scheme {prev}"),
+                "restored",
+            );
+        }
+        let restored_count = restored
+            .iter()
+            .filter(|(_, o)| matches!(o, RestoreOutcome::Restored))
+            .count() as i64;
+
+        if let Some(session) = inner.session.take() {
+            let avg_cpu = mean(&session.cpu_samples);
+            let peak_cpu = max_of(&session.cpu_samples);
+            let avg_ram = mean(&session.ram_samples);
+            let peak_ram = max_of(&session.ram_samples);
+            let avg_gpu = if session.gpu_samples.is_empty() {
+                None
+            } else {
+                Some(mean(&session.gpu_samples))
+            };
+            let _ = db.finish_session(
+                session.id,
+                avg_cpu,
+                peak_cpu,
+                avg_ram,
+                peak_ram,
+                avg_gpu,
+                session.actions_applied,
+                restored_count,
+            );
+        }
+        db.log(
+            "session",
+            &active.name,
+            &format!("game closed; restored {} change(s)", restored_count),
+            "ended",
+        );
+        inner.events.push(GameSessionEvent {
+            kind: "ended".into(),
+            game_name: active.name.clone(),
+            message: format!("Game closed. {} temporary change(s) restored.", restored_count),
+        });
+        inner.active_game = None;
+        inner.pending_plan.clear();
+    }
+
     /// Detect game launch/exit and drive the optimisation workflow.
     fn advance_game_state(
         inner: &mut Inner,
@@ -383,54 +505,22 @@ impl Engine {
                 .iter()
                 .any(|c| c.exe_name.eq_ignore_ascii_case(&active.exe_name) && c.pid == active.pid);
             if !still_running {
-                let restored = restoration_engine::restore_all_pending(db);
-                if let Ok(Some(prev)) = power_plan::restore_previous() {
-                    db.log(
-                        "power_plan",
-                        &active.name,
-                        &format!("restored power scheme {prev}"),
-                        "restored",
-                    );
-                }
-                let restored_count = restored
+                Self::end_active_game(inner, &active, db);
+                // Fall through: another game may already be running.
+            } else {
+                // The active process may be the launcher. When the real game
+                // takes the foreground, move the session to it.
+                let active_is_foreground = processes
                     .iter()
-                    .filter(|(_, o)| matches!(o, RestoreOutcome::Restored))
-                    .count() as i64;
-
-                if let Some(session) = inner.session.take() {
-                    let avg_cpu = mean(&session.cpu_samples);
-                    let peak_cpu = max_of(&session.cpu_samples);
-                    let avg_ram = mean(&session.ram_samples);
-                    let peak_ram = max_of(&session.ram_samples);
-                    let avg_gpu = if session.gpu_samples.is_empty() {
-                        None
-                    } else {
-                        Some(mean(&session.gpu_samples))
-                    };
-                    let _ = db.finish_session(
-                        session.id,
-                        avg_cpu,
-                        peak_cpu,
-                        avg_ram,
-                        peak_ram,
-                        avg_gpu,
-                        session.actions_applied,
-                        restored_count,
-                    );
+                    .any(|p| p.pid == active.pid && p.is_foreground);
+                let better = candidates
+                    .iter()
+                    .find(|c| c.pid != active.pid && c.is_foreground && !active_is_foreground)
+                    .cloned();
+                if let Some(cand) = better {
+                    Self::end_active_game(inner, &active, db);
+                    Self::begin_session(inner, cfg, cand, db);
                 }
-                db.log(
-                    "session",
-                    &active.name,
-                    &format!("game closed; restored {} change(s)", restored_count),
-                    "ended",
-                );
-                inner.events.push(GameSessionEvent {
-                    kind: "ended".into(),
-                    game_name: active.name.clone(),
-                    message: format!("Game closed. {} temporary change(s) restored.", restored_count),
-                });
-                inner.active_game = None;
-                inner.pending_plan.clear();
                 return;
             }
         }
@@ -454,6 +544,8 @@ impl Engine {
         };
 
         let mode = profile.as_ref().map(|p| p.mode).unwrap_or(cfg.mode);
+        // A profile can opt in to automatic applying independently of the global switch.
+        let profile_auto_apply = profile.as_ref().map(|p| p.auto_apply).unwrap_or(cfg.auto_optimize);
         let mut targets = profile
             .as_ref()
             .map(|p| p.targets.clone())
@@ -536,7 +628,7 @@ impl Engine {
                 }
             }
         }
-        if cfg.auto_optimize && !cfg.require_approval && mode != OptimizationMode::Safe {
+        if profile_auto_apply && !cfg.require_approval && mode != OptimizationMode::Safe {
             let (auto_items, deferred_items): (Vec<PlanItem>, Vec<PlanItem>) =
                 plan.into_iter().partition(|p| p.approved);
             if !auto_items.is_empty() {
@@ -562,13 +654,19 @@ impl Engine {
         let managed_names: Vec<String> = overlay_detector::registry()
             .iter()
             .filter(|def| overlay_ids.iter().any(|id| id == def.id))
-            .filter(|def| overlay_prefs.get(def.id).map(|p| p.manage).unwrap_or(true))
+            .filter(|def| {
+                let p = overlay_prefs.get(def.id).cloned().unwrap_or_default();
+                p.manage && p.lower_priority
+            })
             .flat_map(|def| def.processes.iter().map(|p| p.to_string()))
             .collect();
         let close_names: Vec<String> = overlay_detector::registry()
             .iter()
             .filter(|def| overlay_ids.iter().any(|id| id == def.id))
-            .filter(|def| overlay_prefs.get(def.id).map(|p| p.close_when_gaming).unwrap_or(false))
+            .filter(|def| {
+                let p = overlay_prefs.get(def.id).cloned().unwrap_or_default();
+                p.manage && p.close_when_gaming
+            })
             .flat_map(|def| def.processes.iter().map(|p| p.to_string()))
             .collect();
 
@@ -579,20 +677,45 @@ impl Engine {
     }
 
     /// Build the plan for the current mode without applying it.
+    /// Uses the active game's profile when a session is running.
     pub fn plan_preview(&self) -> Vec<PlanItem> {
         let cfg = self.config();
         let inner = match self.inner.lock() {
             Ok(g) => g,
             Err(p) => p.into_inner(),
         };
-        let targets = if cfg.approved_targets.is_empty() { vec![] } else { cfg.approved_targets.clone() };
-        let overlay_ids: Vec<String> = cfg
-            .overlay_prefs
-            .iter()
-            .filter(|(_, p)| p.manage)
-            .map(|(k, _)| k.clone())
-            .collect();
-        Self::build_plan_inner(cfg.mode, &inner.processes, &targets, &overlay_ids, &cfg.overlay_prefs)
+        let profile = inner
+            .active_game
+            .as_ref()
+            .and_then(|g| g.profile_id)
+            .and_then(|pid| self.db.get_profile(pid))
+            .or_else(|| {
+                if inner.active_game.is_some() {
+                    self.db.default_profile()
+                } else {
+                    None
+                }
+            });
+        let mode = profile.as_ref().map(|p| p.mode).unwrap_or(cfg.mode);
+        let targets = match profile.as_ref() {
+            Some(p) if !p.targets.is_empty() => p.targets.clone(),
+            _ => cfg.approved_targets.clone(),
+        };
+        let overlay_ids: Vec<String> = match profile.as_ref() {
+            Some(p) => p
+                .overlays
+                .iter()
+                .filter(|id| cfg.overlay_prefs.get(*id).map(|o| o.manage).unwrap_or(true))
+                .cloned()
+                .collect(),
+            None => cfg
+                .overlay_prefs
+                .iter()
+                .filter(|(_, p)| p.manage)
+                .map(|(k, _)| k.clone())
+                .collect(),
+        };
+        Self::build_plan_inner(mode, &inner.processes, &targets, &overlay_ids, &cfg.overlay_prefs)
     }
 
     /// Apply a plan (the previewed one or a subset confirmed by the user).
@@ -896,6 +1019,266 @@ impl Engine {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Frame monitor, hotkey boost, cleaner, sharing & sync
+    // ------------------------------------------------------------------
+
+    /// True when the built-in frame monitor is running, plus the reason if not.
+    pub fn fps_status(&self) -> (bool, Option<String>) {
+        self.inner
+            .lock()
+            .map(|i| i.frames.status())
+            .unwrap_or((false, Some("engine lock poisoned".into())))
+    }
+
+    /// "Boost Now" hotkey action: build the plan for the current mode and apply
+    /// every approved item immediately, then switch to the High performance
+    /// power plan. All changes stay reversible through Restore.
+    pub fn boost_now(&self) -> Vec<ActionResult> {
+        let cfg = self.config();
+        let mut inner = match self.inner.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        let overlay_ids: Vec<String> = cfg
+            .overlay_prefs
+            .iter()
+            .filter(|(_, p)| p.manage)
+            .map(|(k, _)| k.clone())
+            .collect();
+        let items: Vec<PlanItem> = Self::build_plan_inner(
+            cfg.mode,
+            &inner.processes,
+            &cfg.approved_targets,
+            &overlay_ids,
+            &cfg.overlay_prefs,
+        )
+        .into_iter()
+        .filter(|p| p.approved)
+        .collect();
+
+        let session_id = inner.session.as_ref().map(|s| s.id).unwrap_or(0);
+        let results = Self::apply_plan_inner(&mut inner, &items, session_id, &mut self.db.clone());
+        let ok = results.iter().filter(|r| r.success).count() as i64;
+        if let Some(s) = inner.session.as_mut() {
+            s.actions_applied += ok;
+        }
+        if cfg.mode != OptimizationMode::Safe {
+            if let Ok(Some(prev)) = power_plan::activate_high_performance() {
+                self.db.log(
+                    "power_plan",
+                    "hotkey",
+                    &format!("switched power scheme from {prev} to High performance"),
+                    "applied",
+                );
+            }
+        }
+        inner.pending_plan.clear();
+        self.db.log(
+            "optimize",
+            "hotkey",
+            &format!("Boost Now: {ok} action(s) applied"),
+            "ok",
+        );
+        results
+    }
+
+    /// Scan junk locations without deleting anything.
+    pub fn scan_cleaner(&self) -> CleanReport {
+        cleaner::scan()
+    }
+
+    /// Delete junk files in the selected categories and log the result.
+    pub fn clean_cleaner(&self, categories: Vec<String>) -> CleanResult {
+        let res = cleaner::clean(&categories);
+        self.db.log(
+            "cleaner",
+            "temp files",
+            &format!(
+                "cleaned {} file(s), freed {} bytes, {} skipped",
+                res.deleted_files, res.freed_bytes, res.failed_files
+            ),
+            "ok",
+        );
+        res
+    }
+
+    /// Write config, profiles and games to a cloud-synced folder.
+    pub fn cloud_export(&self, dir: &str) -> Result<SyncSummary, String> {
+        let cfg = self.config();
+        let profiles = self.db.list_profiles();
+        let games = self.db.list_games();
+        let summary = sync::export(dir, &cfg, &profiles, &games)?;
+        self.db.log(
+            "cloud",
+            "sync",
+            &format!(
+                "exported {} profile(s), {} game(s) to {}",
+                summary.profiles, summary.games, summary.path
+            ),
+            "ok",
+        );
+        Ok(summary)
+    }
+
+    /// Read a sync file and merge it into this PC.
+    pub fn cloud_import(&self, dir: &str) -> Result<SyncSummary, String> {
+        let payload = sync::read(dir)?;
+        let current = self.config();
+        let mut cfg = payload.config;
+        // Local-only settings stay as they are on this PC.
+        cfg.sync_dir = current.sync_dir.clone();
+        cfg.monitoring_interval_ms = current.monitoring_interval_ms;
+        for sp in &payload.profiles {
+            for t in &sp.targets {
+                if !cfg.approved_targets.iter().any(|x| x.eq_ignore_ascii_case(t)) {
+                    cfg.approved_targets.push(t.clone());
+                }
+            }
+        }
+        let cfg = self.update_config(cfg)?;
+
+        let mut profiles_imported = 0usize;
+        for sp in payload.profiles {
+            let clean = Self::sanitise_sync_profile(&cfg, sp);
+            let existing = self
+                .db
+                .list_profiles()
+                .into_iter()
+                .find(|p| p.name.eq_ignore_ascii_case(&clean.name));
+            match existing {
+                Some(old) => {
+                    let updated = GameProfile {
+                        id: old.id,
+                        name: clean.name,
+                        mode: clean.mode,
+                        targets: clean.targets,
+                        overlays: clean.overlays,
+                        auto_apply: clean.auto_apply,
+                        is_default: old.is_default,
+                        notes: clean.notes,
+                        created_at: old.created_at,
+                    };
+                    if self.db.update_profile(&updated).is_ok() {
+                        profiles_imported += 1;
+                    }
+                }
+                None => {
+                    let newp = NewProfile {
+                        name: clean.name,
+                        mode: clean.mode,
+                        targets: clean.targets,
+                        overlays: clean.overlays,
+                        auto_apply: clean.auto_apply,
+                        notes: clean.notes,
+                    };
+                    if self.db.create_profile(&newp).is_ok() {
+                        profiles_imported += 1;
+                    }
+                }
+            }
+        }
+
+        let mut games_imported = 0usize;
+        for g in payload.games {
+            if self.db.find_game_by_exe_name(&g.exe_name).is_some() {
+                continue;
+            }
+            if security::validate_path(&g.exe_path).is_err() {
+                continue;
+            }
+            let profile_id = self
+                .db
+                .list_profiles()
+                .into_iter()
+                .find(|p| {
+                    g.profile_name
+                        .as_deref()
+                        .map(|n| p.name.eq_ignore_ascii_case(n))
+                        .unwrap_or(false)
+                })
+                .map(|p| p.id);
+            let name = security::validate_name(&g.name).unwrap_or(g.name);
+            if self
+                .db
+                .add_game(&name, &g.exe_path, &g.exe_name, profile_id, "sync")
+                .is_ok()
+            {
+                games_imported += 1;
+            }
+        }
+        self.db.log(
+            "cloud",
+            "sync",
+            &format!("imported {profiles_imported} profile(s), {games_imported} game(s)"),
+            "ok",
+        );
+        Ok(SyncSummary {
+            exported: false,
+            profiles: profiles_imported,
+            games: games_imported,
+            path: dir.to_string(),
+            exported_at: payload.exported_at,
+        })
+    }
+
+    fn sanitise_sync_profile(cfg: &AppConfig, sp: SyncProfile) -> SyncProfile {
+        let targets = security::validate_targets(&sp.targets, cfg).unwrap_or_default();
+        let overlays = sp
+            .overlays
+            .into_iter()
+            .filter(|o| overlay_detector::by_id(o).is_some())
+            .collect();
+        let name = security::validate_name(&sp.name).unwrap_or_else(|_| sp.name.chars().take(60).collect());
+        SyncProfile {
+            name,
+            mode: sp.mode,
+            targets,
+            overlays,
+            auto_apply: sp.auto_apply,
+            notes: sp.notes.chars().take(400).collect(),
+        }
+    }
+
+    /// Serialise a profile into a shareable JSON file.
+    pub fn export_shared_profile(&self, id: i64) -> Result<String, String> {
+        let p = self
+            .db
+            .get_profile(id)
+            .ok_or_else(|| "Profile not found.".to_string())?;
+        sync::shared_profile_to_json(&p)
+    }
+
+    /// Import a shared profile JSON file as a new profile.
+    pub fn import_shared_profile(&self, json: &str) -> Result<GameProfile, String> {
+        let sp = sync::shared_profile_from_json(json)?;
+        let mut cfg = self.config();
+        for t in &sp.targets {
+            if !cfg.approved_targets.iter().any(|x| x.eq_ignore_ascii_case(t)) {
+                cfg.approved_targets.push(t.clone());
+            }
+        }
+        let cfg = self.update_config(cfg)?;
+        let mut clean = Self::sanitise_sync_profile(&cfg, sp);
+        let existing = self.db.list_profiles();
+        if existing.iter().any(|p| p.name.eq_ignore_ascii_case(&clean.name)) {
+            clean.name = format!("{} (shared)", clean.name.chars().take(50).collect::<String>());
+        }
+        if existing.iter().any(|p| p.name.eq_ignore_ascii_case(&clean.name)) {
+            clean.name = format!("{} {}", clean.name.chars().take(46).collect::<String>(), now_ts());
+        }
+        let created = self.db.create_profile(&NewProfile {
+            name: clean.name,
+            mode: clean.mode,
+            targets: clean.targets,
+            overlays: clean.overlays,
+            auto_apply: clean.auto_apply,
+            notes: clean.notes,
+        })?;
+        self.db.log("profiles", &created.name, "imported shared profile", "ok");
+        Ok(created)
     }
 
     // ------------------------------------------------------------------

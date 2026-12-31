@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.2.0 — 2026-12-31
+
+### Added
+
+- Built-in FPS engine (`crates/rasti-core/src/fps_monitor.rs`): reads Windows ETW present events of DXGI (Direct3D 10/11/12) and Direct3D 9 passively, with no RTSS, no PresentMon and no DLL injection. Reports FPS, frame time and 1% low. Requires an elevated process; the UI explains when it is unavailable.
+- Custom in-game OSD overlay window with all metrics: FPS, frame time, 1% low, CPU usage, CPU clock, CPU temperature, GPU usage, GPU temperature, GPU clock, VRAM, GPU fan speed, RAM usage, network ping and clock. FPS is on by default.
+- GPU sensors through NVIDIA's system `nvml.dll` (temperature, fan, utilisation, VRAM, clock) with Windows PDH fallback for other GPUs.
+- Boost Now hotkey (Ctrl+Alt+B) and Dashboard button: applies the approved plan immediately and switches to the High performance power plan.
+- Network ping measurement (ICMP echo) for the OSD.
+- Smart Cleaner page and engine module: scans and safely removes temp files, browser caches, crash dumps, WER reports and shader caches older than one hour.
+- Graphics Tips page with hardware-aware advice.
+- Shared profiles: export a profile to a JSON file and import one from another user.
+- Cloud folder sync: export/import config, profiles and games through any folder synced by OneDrive / Google Drive / Dropbox.
+- Share session and benchmark reports (copy, Telegram, Discord).
+- GPU driver version/date in Settings, with an old-driver notice (over 365 days).
+- Portable mode indicator in Settings.
+
+### Changed
+
+- Removed the RTSS shared-memory reader and PresentMon path setting; no external tool is required.
+- Engine defaults to OSD enabled.
+- Fixed the remaining review issues and added game detection improvements (see 0.1.1 fixes included here).
+
+### Tested
+
+- `cargo test -p rasti-core`: **62 passed, 0 failed**.
+- `npm run build` (`tsc --noEmit && vite build`): passed.
+- `cargo check -p rasti-boost`: passed.
+
+### Known limitations
+
+- FPS capture needs administrator rights (ETW trace session); Vulkan/OpenGL-only games are not measured.
+- GPU temperature and fan speed need an NVIDIA GPU with `nvml.dll`; other GPUs show N/A for those rows, and system/CPU fan speed is not exposed by Windows.
+- Installers and binaries are not code-signed.
+
+---
+
 ## 0.1.0 — 2026-12-25
 
 ### Added

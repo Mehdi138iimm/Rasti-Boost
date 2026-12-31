@@ -4,11 +4,13 @@
 //! below validates its arguments, delegates to the engine and returns typed
 //! data. No system-management logic lives here.
 
+use rasti_core::cleaner::{CleanReport, CleanResult};
 use rasti_core::engine::{Engine, HistoryPoint, RestoreResult};
+use rasti_core::sync::SyncSummary;
 use rasti_core::types::*;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
 mod tray;
@@ -31,8 +33,13 @@ fn get_snapshot(state: State<'_, AppState>) -> Option<Snapshot> {
 }
 
 #[tauri::command]
-fn set_monitoring(state: State<'_, AppState>, on: bool) -> bool {
-    state.engine.set_monitoring(on)
+fn set_monitoring(app: AppHandle, state: State<'_, AppState>, on: bool) -> bool {
+    let res = state.engine.set_monitoring(on);
+    // Push the new flag right away so the UI does not wait for the next tick.
+    if let Some(snap) = state.engine.cached_snapshot() {
+        let _ = app.emit("snapshot", &snap);
+    }
+    res
 }
 
 #[tauri::command]
@@ -50,8 +57,11 @@ fn get_config(state: State<'_, AppState>) -> AppConfig {
 }
 
 #[tauri::command]
-fn update_config(state: State<'_, AppState>, config: AppConfig) -> Res<AppConfig> {
-    state.engine.update_config(config)
+fn update_config(app: AppHandle, state: State<'_, AppState>, config: AppConfig) -> Res<AppConfig> {
+    let cfg = state.engine.update_config(config)?;
+    let _ = app.emit("config", &cfg);
+    sync_osd_window(&app, &cfg);
+    Ok(cfg)
 }
 
 // ---------------------------------------------------------------------------
@@ -259,22 +269,197 @@ fn compare_benchmarks(state: State<'_, AppState>, baseline_id: i64, candidate_id
 }
 
 // ---------------------------------------------------------------------------
-// Meta / misc
+// Boost Now hotkey
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-fn get_meta() -> serde_json::Value {
+fn boost_now(state: State<'_, AppState>) -> Vec<ActionResult> {
+    state.engine.boost_now()
+}
+
+/// Global hotkey Ctrl+Alt+B: applies the approved optimization plan at once.
+fn spawn_hotkey_thread(app: AppHandle, engine: Arc<Engine>) {
+    std::thread::Builder::new()
+        .name("rasti-hotkey".into())
+        .spawn(move || unsafe {
+            use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+                RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, VK_B,
+            };
+            use windows_sys::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY};
+            const HOTKEY_ID: i32 = 0xB005;
+            let mods = MOD_CONTROL | MOD_ALT;
+            if RegisterHotKey(std::ptr::null_mut(), HOTKEY_ID, mods, VK_B as u32) == 0 {
+                tracing::warn!("could not register the Ctrl+Alt+B hotkey");
+                return;
+            }
+            let mut msg: MSG = std::mem::zeroed();
+            while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+                if msg.message == WM_HOTKEY && msg.wParam == HOTKEY_ID as usize {
+                    if engine.config().hotkey_enabled {
+                        let results = engine.boost_now();
+                        let applied = results.iter().filter(|r| r.success).count();
+                        let _ = app.emit(
+                            "boost-now",
+                            serde_json::json!({"applied": applied, "total": results.len()}),
+                        );
+                    }
+                }
+            }
+            UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
+        })
+        .expect("failed to spawn hotkey thread");
+}
+
+// ---------------------------------------------------------------------------
+// Smart cleaner
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn scan_cleaner(state: State<'_, AppState>) -> CleanReport {
+    state.engine.scan_cleaner()
+}
+
+#[tauri::command]
+fn clean_cleaner(state: State<'_, AppState>, categories: Vec<String>) -> CleanResult {
+    state.engine.clean_cleaner(categories)
+}
+
+// ---------------------------------------------------------------------------
+// Shared profiles & cloud-folder sync
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+async fn export_profile(app: AppHandle, state: State<'_, AppState>, id: i64) -> Res<Option<String>> {
+    let json = state.engine.export_shared_profile(id)?;
+    let name = state
+        .engine
+        .profiles()
+        .into_iter()
+        .find(|p| p.id == id)
+        .map(|p| p.name)
+        .unwrap_or_else(|| "profile".into());
+    let safe: String = name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("RASTI BOOST profile", &["json"])
+        .set_file_name(format!("{safe}.rastiprofile.json"))
+        .save_file(move |path| {
+            let _ = tx.send(path.map(|p| p.to_string()));
+        });
+    let Some(path) = rx.await.ok().flatten() else {
+        return Ok(None);
+    };
+    std::fs::write(&path, json).map_err(|e| format!("cannot write profile: {e}"))?;
+    Ok(Some(path))
+}
+
+#[tauri::command]
+async fn import_profile(app: AppHandle, state: State<'_, AppState>) -> Res<Option<GameProfile>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("RASTI BOOST profile", &["json"])
+        .pick_file(move |path| {
+            let _ = tx.send(path.map(|p| p.to_string()));
+        });
+    let Some(path) = rx.await.ok().flatten() else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read profile: {e}"))?;
+    let created = state.engine.import_shared_profile(&text)?;
+    Ok(Some(created))
+}
+
+#[tauri::command]
+async fn pick_folder(app: AppHandle) -> Option<String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_folder(move |path| {
+        let _ = tx.send(path.map(|p| p.to_string()));
+    });
+    rx.await.ok().flatten()
+}
+
+#[tauri::command]
+fn cloud_export(state: State<'_, AppState>, dir: String) -> Res<SyncSummary> {
+    state.engine.cloud_export(&dir)
+}
+
+#[tauri::command]
+fn cloud_import(state: State<'_, AppState>, dir: String) -> Res<SyncSummary> {
+    state.engine.cloud_import(&dir)
+}
+
+#[tauri::command]
+fn open_external(url: String) -> Res<()> {
+    let u = url.trim();
+    let ok_host = u.starts_with("https://") || u.starts_with("http://");
+    if !ok_host || u.len() > 2000 || u.contains('"') || u.contains(' ') {
+        return Err("Only web links can be opened.".into());
+    }
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", u])
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Meta / misc
+// ---------------------------------------------------------------------------
+
+/// Days since a registry driver date written as M-D-YYYY.
+fn driver_age_days(raw: &str) -> Option<i64> {
+    let cleaned: String = raw
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == '-')
+        .collect();
+    let parts: Vec<&str> = cleaned.split('-').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let m: i64 = parts[0].parse().ok()?;
+    let d: i64 = parts[1].parse().ok()?;
+    let y: i64 = parts[2].parse().ok()?;
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || !(2000..=2100).contains(&y) {
+        return None;
+    }
+    // Days since 1970-01-01 (civil-from-days algorithm).
+    let y2 = if m <= 2 { y - 1 } else { y };
+    let era = if y2 >= 0 { y2 } else { y2 - 399 } / 400;
+    let yoe = y2 - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    let now_days = rasti_core::database::now_ts() / 86400;
+    Some(now_days - days)
+}
+
+#[tauri::command]
+fn get_meta(state: State<'_, AppState>) -> serde_json::Value {
     let data_dir = rasti_core::configuration::data_dir();
-    let presentmon = ["PresentMon.exe", "PresentMon-2.2.0-x64.exe"]
-        .iter()
-        .map(|n| data_dir.join(n))
-        .find(|p| p.exists())
-        .map(|p| p.to_string_lossy().to_string());
+    let (fps_ready, fps_reason) = state.engine.fps_status();
+    let (driver_version, driver_date) = rasti_core::winapi::read_gpu_driver();
+    let age = driver_date.as_deref().and_then(driver_age_days);
+    let portable = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("portable.flag").is_file()))
+        .unwrap_or(false);
     serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "data_dir": data_dir.to_string_lossy(),
         "elevated": rasti_core::winapi::is_elevated(),
-        "presentmon": presentmon,
+        "fps_ready": fps_ready,
+        "fps_reason": fps_reason,
+        "gpu_driver_version": driver_version,
+        "gpu_driver_date": driver_date,
+        "driver_age_days": age,
+        "portable": portable,
         "os": rasti_core::winapi::read_hklm_string(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName").unwrap_or_else(|| "Windows".into()),
         "cpu_name": rasti_core::winapi::read_hklm_string(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString").unwrap_or_default(),
     })
@@ -302,6 +487,46 @@ fn hide_window(app: AppHandle) {
 // Monitoring loop
 // ---------------------------------------------------------------------------
 
+/// Position, show or hide the in-game OSD window according to config.
+fn sync_osd_window(app: &AppHandle, cfg: &AppConfig) {
+    let Some(w) = app.get_webview_window("osd") else {
+        return;
+    };
+    let osd = &cfg.osd;
+    if !osd.enabled {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+        }
+        return;
+    }
+    let _ = w.set_ignore_cursor_events(true);
+    let _ = w.set_always_on_top(true);
+
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let mw = monitor.size().width as f64 / scale;
+        let mh = monitor.size().height as f64 / scale;
+        let wscale = w.scale_factor().unwrap_or(1.0);
+        let (ww, wh) = match w.inner_size() {
+            Ok(s) => (s.width as f64 / wscale, s.height as f64 / wscale),
+            Err(_) => (420.0, 180.0),
+        };
+        let margin = 24.0;
+        let (x, y) = match osd.position.as_str() {
+            "top_center" => ((mw - ww) / 2.0, margin),
+            "top_right" => (mw - ww - margin, margin),
+            "bottom_left" => (margin, mh - wh - margin),
+            "bottom_right" => (mw - ww - margin, mh - wh - margin),
+            _ => (margin, margin),
+        };
+        let _ = w.set_position(tauri::LogicalPosition::new(x.max(0.0), y.max(0.0)));
+    }
+
+    if !w.is_visible().unwrap_or(false) {
+        let _ = w.show();
+    }
+}
+
 fn spawn_monitor_loop(app: AppHandle, engine: Arc<Engine>, flag: Arc<AtomicBool>) {
     std::thread::Builder::new()
         .name("rasti-monitor".into())
@@ -315,7 +540,12 @@ fn spawn_monitor_loop(app: AppHandle, engine: Arc<Engine>, flag: Arc<AtomicBool>
                     for ev in engine.drain_events() {
                         let _ = app.emit("game-event", &ev);
                     }
+                } else if let Some(snap) = engine.cached_snapshot() {
+                    // Still push the cached state so the UI reflects toggles made
+                    // from the tray or another window.
+                    let _ = app.emit("snapshot", &snap);
                 }
+                sync_osd_window(&app, &cfg);
                 std::thread::sleep(std::time::Duration::from_millis(interval));
             }
         })
@@ -389,11 +619,47 @@ pub fn run() {
             get_meta,
             quit_app,
             hide_window,
+            boost_now,
+            scan_cleaner,
+            clean_cleaner,
+            export_profile,
+            import_profile,
+            pick_folder,
+            cloud_export,
+            cloud_import,
+            open_external,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
             tray::build_tray(&handle)?;
+            spawn_hotkey_thread(handle.clone(), engine_for_setup.clone());
+
+            // In-game OSD window: transparent, always on top, click-through.
+            let osd = WebviewWindowBuilder::new(app, "osd", WebviewUrl::App("osd.html".into()))
+                .title("RASTI BOOST OSD")
+                .inner_size(460.0, 420.0)
+                .decorations(false)
+                .transparent(true)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .resizable(false)
+                .focused(false)
+                .visible(false)
+                .build();
+            match osd {
+                Ok(w) => {
+                    let _ = w.set_ignore_cursor_events(true);
+                }
+                Err(e) => tracing::warn!("could not create OSD window: {e}"),
+            }
+
             spawn_monitor_loop(handle.clone(), engine_for_setup.clone(), flag_for_setup.clone());
+
+            if engine_for_setup.config().start_minimized {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.hide();
+                }
+            }
 
             // Close-to-tray: hide instead of exiting when the window is closed.
             if let Some(window) = app.get_webview_window("main") {

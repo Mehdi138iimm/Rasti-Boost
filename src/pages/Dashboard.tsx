@@ -94,6 +94,22 @@ export default function Dashboard() {
     }
   }, [t, toast]);
 
+  const boostNow = useCallback(async () => {
+    setWorking(true);
+    try {
+      const results = await api.boostNow();
+      const ok = results.filter((r) => r.success).length;
+      toast(ok > 0 ? t("hotkey.applied", { applied: ok }) : t("hotkey.none"), ok > 0 ? "success" : "info");
+      const snap = await api.getSnapshot();
+      if (snap) setSnapshot(snap);
+      refreshChanges();
+    } catch (err) {
+      toast(String(err), "error");
+    } finally {
+      setWorking(false);
+    }
+  }, [refreshChanges, setSnapshot, t, toast]);
+
   const restoreAll = useCallback(async () => {
     setWorking(true);
     try {
@@ -268,6 +284,16 @@ export default function Dashboard() {
                 <Button variant="primary" size="sm" icon={<Sparkles />} disabled={working} onClick={() => void startOptimize()}>
                   {t("dash.optimize")}
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<Zap />}
+                  disabled={working}
+                  title={t("settings.hotkey")}
+                  onClick={() => void boostNow()}
+                >
+                  Boost Now
+                </Button>
                 <Button variant="outline" size="sm" icon={<RotateCcw />} disabled={working} onClick={() => void restoreAll()}>
                   {t("dash.restore")}
                 </Button>
@@ -281,6 +307,16 @@ export default function Dashboard() {
               <div className="flex items-center gap-2 mt-1">
                 <Button variant="primary" size="sm" icon={<Sparkles />} disabled={working} onClick={() => void startOptimize()}>
                   {t("dash.optimize")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<Zap />}
+                  disabled={working}
+                  title={t("settings.hotkey")}
+                  onClick={() => void boostNow()}
+                >
+                  Boost Now
                 </Button>
                 <Button variant="outline" size="sm" icon={<RotateCcw />} disabled={working} onClick={() => void restoreAll()}>
                   {t("dash.restore")}

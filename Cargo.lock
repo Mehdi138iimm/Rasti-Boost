@@ -2290,7 +2290,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rasti-boost"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rasti-core",
  "serde",
@@ -2300,11 +2300,12 @@ dependencies = [
  "tauri-plugin-dialog",
  "tokio",
  "tracing",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
 name = "rasti-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rusqlite",
  "serde",

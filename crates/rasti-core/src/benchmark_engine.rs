@@ -111,7 +111,7 @@ pub fn compare(baseline: &BenchmarkRun, candidate: &BenchmarkRun) -> BenchmarkCo
 
     let (verdict_key, explanation) = if !baseline.reliable || !candidate.reliable {
         (
-            "benchmark.verdict.insufficient",
+            "bench.verdict.insufficient",
             format!(
                 "Not enough data for a conclusion: baseline has {} sample(s) over {}s, candidate has {} sample(s) over {}s. At least {} samples over {}s are required per run.",
                 baseline.sample_count, baseline.duration_secs, candidate.sample_count, candidate.duration_secs, MIN_SAMPLES, MIN_DURATION_SECS
@@ -119,25 +119,25 @@ pub fn compare(baseline: &BenchmarkRun, candidate: &BenchmarkRun) -> BenchmarkCo
         )
     } else if let Some(fps) = fps_delta {
         if fps > 3.0 {
-            ("benchmark.verdict.improved", format!("Average FPS improved by {:.1}%.", fps))
+            ("bench.verdict.improved", format!("Average FPS improved by {:.1}%.", fps))
         } else if fps < -3.0 {
-            ("benchmark.verdict.regressed", format!("Average FPS dropped by {:.1}%.", -fps))
+            ("bench.verdict.regressed", format!("Average FPS dropped by {:.1}%.", -fps))
         } else {
-            ("benchmark.verdict.neutral", "Frame rate is within ±3%, i.e. no measurable change.".into())
+            ("bench.verdict.neutral", "Frame rate is within ±3%, i.e. no measurable change.".into())
         }
     } else if cpu_delta <= -2.0 {
         (
-            "benchmark.verdict.improved_cpu",
+            "bench.verdict.improved_cpu",
             format!("Frame data was unavailable, but average CPU load dropped by {:.1} percentage points.", -cpu_delta),
         )
     } else if cpu_delta >= 2.0 {
         (
-            "benchmark.verdict.regressed",
+            "bench.verdict.regressed",
             format!("Frame data was unavailable and average CPU load rose by {:.1} percentage points.", cpu_delta),
         )
     } else {
         (
-            "benchmark.verdict.neutral",
+            "bench.verdict.neutral",
             "No measurable difference in CPU load; frame data was unavailable, so FPS impact cannot be claimed.".into(),
         )
     };
@@ -203,7 +203,7 @@ mod tests {
         let base = run(vec![sample(30.0, None); 30], 40);
         let cand = run(vec![sample(20.0, None); 30], 40);
         let cmp = compare(&base, &cand);
-        assert_eq!(cmp.verdict_key, "benchmark.verdict.improved_cpu");
+        assert_eq!(cmp.verdict_key, "bench.verdict.improved_cpu");
         assert!((cmp.cpu_delta + 10.0).abs() < 0.01);
     }
 
@@ -212,7 +212,7 @@ mod tests {
         let base = run(vec![sample(30.0, Some(60.0)); 30], 40);
         let cand = run(vec![sample(25.0, Some(66.0)); 30], 40);
         let cmp = compare(&base, &cand);
-        assert_eq!(cmp.verdict_key, "benchmark.verdict.improved");
+        assert_eq!(cmp.verdict_key, "bench.verdict.improved");
         assert!(cmp.fps_delta.unwrap() > 9.0);
     }
 
@@ -221,6 +221,6 @@ mod tests {
         let base = run(vec![sample(30.0, Some(60.0)); 5], 10);
         let cand = run(vec![sample(20.0, Some(70.0)); 5], 10);
         let cmp = compare(&base, &cand);
-        assert_eq!(cmp.verdict_key, "benchmark.verdict.insufficient");
+        assert_eq!(cmp.verdict_key, "bench.verdict.insufficient");
     }
 }

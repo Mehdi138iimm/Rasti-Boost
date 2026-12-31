@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { History as HistoryIcon, ScrollText, FileText, RefreshCw } from "lucide-react";
+import { History as HistoryIcon, ScrollText, FileText, RefreshCw, Copy, Send, MessageCircle } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx, formatClock, formatDateTime, formatDuration, formatPercent } from "../lib/format";
 import { api } from "../services/api";
+import { buildSessionShareText, copyText, shareToDiscord, shareToTelegram } from "../lib/share";
+import { useAppStore } from "../store/useAppStore";
 import type { ChangeRecord, LogEntry, SessionReport } from "../types";
-import { Badge, Button, Card, Empty, Tabs } from "../components/ui";
+import { Badge, Button, Card, Empty, IconButton, Tabs } from "../components/ui";
 
 type TabKey = "sessions" | "changes" | "logs";
 
 export default function HistoryPage() {
   const { t } = useI18n();
+  const toast = useAppStore((s) => s.toast);
   const [tab, setTab] = useState<TabKey>("sessions");
   const [sessions, setSessions] = useState<SessionReport[]>([]);
   const [changes, setChanges] = useState<ChangeRecord[]>([]);
@@ -32,6 +35,23 @@ export default function HistoryPage() {
     const id = window.setInterval(reload, 6000);
     return () => window.clearInterval(id);
   }, [reload]);
+
+  const shareSession = async (s: SessionReport, target: "copy" | "telegram" | "discord") => {
+    const text = buildSessionShareText(s);
+    if (target === "copy") {
+      const ok = await copyText(text);
+      toast(ok ? t("share.copied") : t("toast.failed"), ok ? "success" : "error");
+    } else if (target === "telegram") {
+      try {
+        await shareToTelegram(text);
+      } catch (err) {
+        toast(String(err), "error");
+      }
+    } else {
+      const ok = await shareToDiscord(text);
+      toast(ok ? t("share.discordCopied") : t("toast.failed"), ok ? "success" : "info");
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -67,7 +87,8 @@ export default function HistoryPage() {
                     <th className="text-start font-medium px-3 py-2.5">RAM</th>
                     <th className="text-start font-medium px-3 py-2.5">GPU</th>
                     <th className="text-start font-medium px-3 py-2.5">{t("history.actions")}</th>
-                    <th className="text-start font-medium px-4 py-2.5">{t("history.restored")}</th>
+                    <th className="text-start font-medium px-3 py-2.5">{t("history.restored")}</th>
+                    <th className="text-end font-medium px-4 py-2.5">{t("share.title")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -96,7 +117,20 @@ export default function HistoryPage() {
                         {s.avg_gpu != null ? formatPercent(s.avg_gpu, 1) : "N/A"}
                       </td>
                       <td className="px-3 py-2.5 ltr text-neon-300">{s.actions_applied}</td>
-                      <td className="px-4 py-2.5 ltr text-good">{s.restored_count}</td>
+                      <td className="px-3 py-2.5 ltr text-good">{s.restored_count}</td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center justify-end gap-0.5">
+                          <IconButton title={t("share.copy")} onClick={() => void shareSession(s, "copy")}>
+                            <Copy />
+                          </IconButton>
+                          <IconButton title={t("share.telegram")} onClick={() => void shareSession(s, "telegram")}>
+                            <Send />
+                          </IconButton>
+                          <IconButton title={t("share.discord")} onClick={() => void shareSession(s, "discord")}>
+                            <MessageCircle />
+                          </IconButton>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

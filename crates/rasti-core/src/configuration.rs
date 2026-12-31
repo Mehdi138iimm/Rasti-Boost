@@ -73,6 +73,28 @@ pub fn log_dir() -> PathBuf {
 pub fn sanitise(cfg: &mut AppConfig) {
     cfg.monitoring_interval_ms = cfg.monitoring_interval_ms.clamp(500, 10_000);
     cfg.graph_interval_ms = cfg.graph_interval_ms.clamp(500, 10_000);
+    cfg.osd.opacity = cfg.osd.opacity.clamp(0.2, 1.0);
+    cfg.osd.scale = cfg.osd.scale.clamp(0.6, 2.5);
+    if !matches!(
+        cfg.osd.position.as_str(),
+        "top_left" | "top_center" | "top_right" | "bottom_left" | "bottom_right"
+    ) {
+        cfg.osd.position = "top_left".into();
+    }
+    let host: String = cfg
+        .osd
+        .ping_host
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':'))
+        .take(64)
+        .collect();
+    cfg.osd.ping_host = if host.is_empty() { "8.8.8.8".into() } else { host };
+    cfg.sync_dir = cfg
+        .sync_dir
+        .take()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
     cfg.cpu_warn_threshold = cfg.cpu_warn_threshold.clamp(10.0, 99.0);
     cfg.ram_warn_threshold = cfg.ram_warn_threshold.clamp(10.0, 99.0);
     if cfg.language != "fa" && cfg.language != "en" {

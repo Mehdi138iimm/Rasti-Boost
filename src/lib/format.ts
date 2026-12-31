@@ -72,6 +72,12 @@ export function formatDateTime(ts: number | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** Convert a Windows FILETIME (100 ns ticks since 1601) to a Unix timestamp in seconds. */
+export function filetimeToUnix(ft: number): number {
+  if (!ft) return 0;
+  return Math.floor(ft / 10_000_000 - 11_644_473_600);
+}
+
 export function formatTimeShort(ts: number): string {
   const d = new Date(ts * 1000);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;

@@ -17,6 +17,12 @@ export default defineConfig({
   build: {
     target: "chrome110",
     outDir: "dist",
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        osd: "osd.html",
+      },
+    },
     emptyOutDir: true,
     sourcemap: false,
     chunkSizeWarningLimit: 1200,

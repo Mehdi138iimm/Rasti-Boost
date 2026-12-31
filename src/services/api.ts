@@ -6,7 +6,10 @@ import type {
   BenchmarkComparison,
   BenchmarkRun,
   BenchmarkSample,
+  BoostResult,
   ChangeRecord,
+  CleanReport,
+  CleanResult,
   GameEntry,
   GameProfile,
   GameSessionEvent,
@@ -20,6 +23,7 @@ import type {
   RestoreResult,
   SessionReport,
   Snapshot,
+  SyncSummary,
 } from "../types";
 import { mockInvoke } from "./mock";
 
@@ -88,6 +92,17 @@ export const api = {
   compareBenchmarks: (baselineId: number, candidateId: number) =>
     call<BenchmarkComparison>("compare_benchmarks", { baselineId, candidateId }),
 
+  // boost hotkey / cleaner / sharing / sync
+  boostNow: () => call<ActionResult[]>("boost_now"),
+  scanCleaner: () => call<CleanReport>("scan_cleaner"),
+  cleanCleaner: (categories: string[]) => call<CleanResult>("clean_cleaner", { categories }),
+  exportProfile: (id: number) => call<string | null>("export_profile", { id }),
+  importProfile: () => call<GameProfile | null>("import_profile"),
+  pickFolder: () => call<string | null>("pick_folder"),
+  cloudExport: (dir: string) => call<SyncSummary>("cloud_export", { dir }),
+  cloudImport: (dir: string) => call<SyncSummary>("cloud_import", { dir }),
+  openExternal: (url: string) => call<void>("open_external", { url }),
+
   // meta
   getMeta: () => call<MetaInfo>("get_meta"),
   quitApp: () => call<void>("quit_app"),
@@ -102,4 +117,14 @@ export async function onSnapshot(cb: (s: Snapshot) => void): Promise<UnlistenFn>
 export async function onGameEvent(cb: (e: GameSessionEvent) => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen<GameSessionEvent>("game-event", (e) => cb(e.payload));
+}
+
+export async function onConfig(cb: (c: AppConfig) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<AppConfig>("config", (e) => cb(e.payload));
+}
+
+export async function onBoostNow(cb: (e: BoostResult) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<BoostResult>("boost-now", (e) => cb(e.payload));
 }

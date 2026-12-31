@@ -11,7 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useI18n } from "../i18n";
-import { cx, formatBytes, formatDateTime, formatPercent } from "../lib/format";
+import { cx, filetimeToUnix, formatBytes, formatDateTime, formatPercent } from "../lib/format";
 import { api } from "../services/api";
 import { useAppStore } from "../store/useAppStore";
 import type { ProcessCategory, ProcessInfo } from "../types";
@@ -393,7 +393,11 @@ export default function Processes() {
               />
               <Row label={t("proc.detail.threads")} value={String(detail.threads)} mono />
               <Row label={t("proc.detail.parent")} value={detail.parent_pid ? String(detail.parent_pid) : "—"} mono />
-              <Row label={t("proc.detail.started")} value={formatDateTime(detail.start_time)} mono />
+              <Row
+                label={t("proc.detail.started")}
+                value={formatDateTime(detail.start_time ? filetimeToUnix(detail.start_time) : 0)}
+                mono
+              />
               <Row label={t("proc.detail.window")} value={detail.has_window ? t("common.yes") : t("common.no")} />
             </dl>
 

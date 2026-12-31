@@ -35,7 +35,8 @@ export default function Overlays() {
     return () => window.clearInterval(id);
   }, [load]);
 
-  const defaultPrefs: OverlayPrefs = { manage: false, lower_priority: false, close_when_gaming: false };
+  // Mirrors the Rust `OverlayPrefs::default()` so the UI and backend agree.
+  const defaultPrefs: OverlayPrefs = { manage: true, lower_priority: true, close_when_gaming: false };
 
   const prefsFor = (o: OverlayInfo): OverlayPrefs => config?.overlay_prefs[o.id] ?? defaultPrefs;
 

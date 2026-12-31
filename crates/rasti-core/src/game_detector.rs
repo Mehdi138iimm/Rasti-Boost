@@ -9,8 +9,33 @@
 //! The detector never relies on a hardcoded list alone - anything can be added
 //! to the library manually from the UI.
 
-use crate::process_classifier::is_known_game_name;
+use crate::process_classifier::{is_known_game_name, is_known_user_app};
 use crate::types::{GameEntry, ProcessCategory, ProcessInfo};
+
+fn looks_like_game_dir(path: &str) -> bool {
+    let lp = path.to_ascii_lowercase();
+    lp.contains(r"\steamapps\common\")
+        || lp.contains(r"\steamapps\workshop\")
+        || lp.contains(r"\epic games\")
+        || lp.contains(r"\xboxgames\")
+        || lp.contains(r"\gog games\")
+        || lp.contains(r"\gog galaxy\games\")
+        || lp.contains(r"\riot games\")
+        || lp.contains(r"\battle.net\")
+        || lp.contains(r"\ubisoft game launcher\games\")
+        || lp.contains(r"\ea games\")
+        || lp.contains(r"\origin games\")
+}
+
+/// Directories that never hold a retail game executable installed by the user.
+fn is_system_or_app_dir(path: &str) -> bool {
+    let lp = path.to_ascii_lowercase();
+    lp.contains(r"\windows\")
+        || lp.contains(r"\appdata\")
+        || lp.contains(r"\program files\common files\")
+        || lp.contains(r"\program files (x86)\common files\")
+        || lp.contains(r"\programdata\")
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameCandidate {
@@ -49,13 +74,22 @@ fn prettify(exe_name: &str) -> String {
 pub fn detect_running_games(processes: &[ProcessInfo], registered: &[GameEntry]) -> Vec<GameCandidate> {
     let mut out: Vec<GameCandidate> = Vec::new();
 
+    // Map of pid -> process so we can look up parents (launcher -> real game).
+    let by_pid: std::collections::HashMap<u32, &ProcessInfo> = processes.iter().map(|p| (p.pid, p)).collect();
+
     for p in processes {
         if p.protection.protected {
             continue;
         }
-        let lower_name = p.name.to_ascii_lowercase();
 
-        if let Some(g) = registered.iter().find(|g| g.exe_name.eq_ignore_ascii_case(&p.name)) {
+        // 1. Registered in the library: match by executable name or full path.
+        if let Some(g) = registered.iter().find(|g| {
+            g.exe_name.eq_ignore_ascii_case(&p.name)
+                || p.exe_path
+                    .as_deref()
+                    .map(|path| path.eq_ignore_ascii_case(&g.exe_path))
+                    .unwrap_or(false)
+        }) {
             out.push(GameCandidate {
                 game_id: Some(g.id),
                 name: g.name.clone(),
@@ -68,6 +102,26 @@ pub fn detect_running_games(processes: &[ProcessInfo], registered: &[GameEntry])
             continue;
         }
 
+        // 2. A child of a registered game/launcher: users often add the
+        //    launcher executable, while the real game runs as its child.
+        if let Some(parent_pid) = p.parent_pid {
+            if let Some(parent) = by_pid.get(&parent_pid) {
+                if let Some(g) = registered.iter().find(|g| g.exe_name.eq_ignore_ascii_case(&parent.name)) {
+                    out.push(GameCandidate {
+                        game_id: Some(g.id),
+                        name: g.name.clone(),
+                        exe_name: p.name.clone(),
+                        exe_path: p.exe_path.clone(),
+                        pid: p.pid,
+                        source: "launcher_child".into(),
+                        is_foreground: p.is_foreground,
+                    });
+                    continue;
+                }
+            }
+        }
+
+        // 3. Known game title or classified as a game.
         if p.category == ProcessCategory::Game || is_known_game_name(&p.name) {
             out.push(GameCandidate {
                 game_id: None,
@@ -81,15 +135,17 @@ pub fn detect_running_games(processes: &[ProcessInfo], registered: &[GameEntry])
             continue;
         }
 
-        // Heuristic: a windowed foreground process from a game directory.
-        if p.is_foreground && p.has_window && p.category == ProcessCategory::UserApplication {
+        // 4. Heuristic: a foreground windowed process that is either inside a
+        //    game directory or is an unknown heavy app (real games with custom
+        //    install folders and unusual exe names).
+        if p.is_foreground && p.has_window && p.category != ProcessCategory::EssentialWindows {
             if let Some(path) = &p.exe_path {
-                let lp = path.to_ascii_lowercase();
-                if lp.contains(r"\steamapps\common\")
-                    || lp.contains(r"\epic games\")
-                    || lp.contains(r"\xboxgames\")
-                    || lp.contains(r"\gog games\")
-                {
+                let from_game_dir = looks_like_game_dir(path);
+                let heavy_unknown = p.category == ProcessCategory::Unknown
+                    && !is_known_user_app(&p.name)
+                    && !is_system_or_app_dir(path)
+                    && (p.cpu_usage >= 3.0 || p.memory_bytes >= 600 * 1024 * 1024);
+                if from_game_dir || heavy_unknown {
                     out.push(GameCandidate {
                         game_id: None,
                         name: prettify(&p.name),
@@ -102,7 +158,6 @@ pub fn detect_running_games(processes: &[ProcessInfo], registered: &[GameEntry])
                 }
             }
         }
-        let _ = lower_name;
     }
 
     // Foreground first, then library entries, then alphabetical.

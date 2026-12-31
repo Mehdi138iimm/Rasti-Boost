@@ -3,7 +3,7 @@
 use crate::AppState;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 fn show_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
@@ -33,11 +33,17 @@ pub fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             "start" => {
                 if let Some(st) = app.try_state::<AppState>() {
                     st.engine.set_monitoring(true);
+                    if let Some(snap) = st.engine.cached_snapshot() {
+                        let _ = app.emit("snapshot", &snap);
+                    }
                 }
             }
             "stop" => {
                 if let Some(st) = app.try_state::<AppState>() {
                     st.engine.set_monitoring(false);
+                    if let Some(snap) = st.engine.cached_snapshot() {
+                        let _ = app.emit("snapshot", &snap);
+                    }
                 }
             }
             "quit" => {

@@ -105,12 +105,14 @@ pub fn activate_high_performance() -> Result<Option<String>, String> {
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    // Only record the original GUID once per active session.
-    if !path.exists() {
+    // Only record the original GUID once per active session, and only after the
+    // switch succeeded - a failed switch must not leave a restore file behind.
+    let had_pending = path.exists();
+    run_powercfg(&["/setactive", HIGH_PERFORMANCE_GUID])?;
+    if !had_pending {
         fs::write(&path, &current)
             .map_err(|e| format!("failed to persist previous power plan: {e}"))?;
     }
-    run_powercfg(&["/setactive", HIGH_PERFORMANCE_GUID])?;
     Ok(Some(current))
 }
 

@@ -202,8 +202,6 @@ const GAME_PATH_MARKERS: &[&str] = &[
     r"\ubisoft game launcher\games\",
     r"\ea games\",
     r"\origin games\",
-    r"\games\",
-    r"\game\",
     r"\steamlibrary\steamapps\common\",
 ];
 
@@ -291,6 +289,12 @@ fn lower(s: &str) -> String {
 pub fn is_known_game_name(name: &str) -> bool {
     let n = lower(name);
     KNOWN_GAMES.iter().any(|g| *g == n)
+}
+
+/// True for well-known desktop applications (browsers, chat apps, editors, ...).
+/// Used by the game heuristic so these are never mistaken for a game.
+pub fn is_known_user_app(name: &str) -> bool {
+    matches_marker(name, USER_APP_MARKERS)
 }
 
 fn looks_like_game_path(exe_path: &str) -> bool {

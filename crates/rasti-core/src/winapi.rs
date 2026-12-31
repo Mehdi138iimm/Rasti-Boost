@@ -381,6 +381,15 @@ pub fn autostart_clear() -> Result<(), String> {
     }
 }
 
+/// Display adapter driver version and date (registry, first GPU).
+pub fn read_gpu_driver() -> (Option<String>, Option<String>) {
+    let sub = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000";
+    (
+        read_hklm_string(sub, "DriverVersion"),
+        read_hklm_string(sub, "DriverDate"),
+    )
+}
+
 /// Expose raw priority constants for tests.
 pub fn class_constants() -> (u32, u32, u32) {
     (IDLE_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS)

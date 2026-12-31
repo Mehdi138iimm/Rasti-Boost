@@ -281,6 +281,16 @@ impl Database {
 
     pub fn delete_profile(&self, id: i64) -> Result<(), String> {
         let conn = self.conn.lock().map_err(|_| "db lock poisoned".to_string())?;
+        let is_default: i64 = conn
+            .query_row(
+                "SELECT COALESCE(is_default, 0) FROM profiles WHERE id = ?1",
+                params![id],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+        if is_default != 0 {
+            return Err("The default profile cannot be deleted. Set another profile as default first.".into());
+        }
         conn.execute("UPDATE games SET profile_id = NULL WHERE profile_id = ?1", params![id])
             .map_err(|e| e.to_string())?;
         conn.execute("DELETE FROM profiles WHERE id = ?1 AND is_default = 0", params![id])
@@ -759,8 +769,8 @@ mod tests {
         assert_eq!(p.targets, vec!["chrome.exe".to_string()]);
         db.set_default_profile(p.id).unwrap();
         assert_eq!(db.default_profile().unwrap().id, p.id);
-        db.delete_profile(p.id).unwrap();
-        // default profiles are protected from deletion
+        // default profiles are protected from deletion and the error is reported
+        assert!(db.delete_profile(p.id).is_err());
         assert!(db.get_profile(p.id).is_some());
     }
 

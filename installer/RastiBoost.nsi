@@ -5,15 +5,18 @@ Unicode True
 
 !define APP_NAME "RASTI BOOST"
 !define APP_PUBLISHER "RASTI BOOST"
-!define APP_VERSION "0.1.0"
+!define APP_VERSION "0.2.0"
 !define APP_EXE "RastiBoost.exe"
 !define APP_ID "com.rastiboost.optimizer"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
 
 ; Paths relative to this .nsi file (installer/)
-!define SOURCE_EXE "..\target\x86_64-pc-windows-gnullvm\release\rasti-boost.exe"
-!define SOURCE_WEBVIEW_DLL "..\target\x86_64-pc-windows-gnullvm\release\WebView2Loader.dll"
+!define SOURCE_DIR "..\target\x86_64-pc-windows-msvc\release"
+!define SOURCE_EXE "${SOURCE_DIR}\rasti-boost.exe"
 !define SOURCE_ICON "..\src-tauri\icons\icon.ico"
+!if /FileExists "${SOURCE_DIR}\WebView2Loader.dll"
+  !define HAVE_WEBVIEW_DLL
+!endif
 
 Name "${APP_NAME} ${APP_VERSION}"
 OutFile "..\target\installer\RastiBoost-Setup-x64.exe"
@@ -52,9 +55,11 @@ Section "MainApplication" SEC01
   ; Close any running instance before replacing files
   nsExec::ExecToLog 'taskkill /F /IM "${APP_EXE}"'
 
-  ; Copy main executable (renamed cleanly to RastiBoost.exe), WebView2 loader DLL and icon
+  ; Copy main executable (renamed cleanly to RastiBoost.exe), WebView2 loader DLL (when used) and icon
   File "/oname=${APP_EXE}" "${SOURCE_EXE}"
-  File "/oname=WebView2Loader.dll" "${SOURCE_WEBVIEW_DLL}"
+!ifdef HAVE_WEBVIEW_DLL
+  File "/oname=WebView2Loader.dll" "${SOURCE_DIR}\WebView2Loader.dll"
+!endif
   File "/oname=icon.ico" "${SOURCE_ICON}"
 
   ; Save install dir

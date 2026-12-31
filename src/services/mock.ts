@@ -107,7 +107,28 @@ let config: AppConfig = {
   approved_targets: ["chrome.exe", "Telegram.exe", "OneDrive.exe", "Discord.exe"],
   allowlist: [],
   overlay_prefs: {},
-  presentmon_path: null,
+  hotkey_enabled: true,
+  sync_dir: null,
+  osd: {
+    enabled: true,
+    position: "top_left",
+    opacity: 0.85,
+    scale: 1.0,
+    show_fps: true,
+    show_frametime: true,
+    show_fps_low: true,
+    show_cpu: true,
+    show_cpu_clock: false,
+    show_gpu: true,
+    show_gpu_details: true,
+    show_ram: true,
+    show_temperature: true,
+    show_fan: true,
+    show_ping: true,
+    show_clock: true,
+    show_game: true,
+    ping_host: "8.8.8.8",
+  },
 };
 
 const profiles: GameProfile[] = [
@@ -181,8 +202,8 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
           per_core: [55 + Math.sin(tick / 3) * 8, 48 + Math.cos(tick / 4) * 10, 32 + Math.sin(tick / 6) * 6, 36 + Math.cos(tick / 5) * 7],
           core_count: 4,
           frequency_mhz: 3200,
-          temperature_c: null,
-          temperature_source: null,
+          temperature_c: 58 + Math.sin(tick / 8) * 3,
+          temperature_source: "PDH Thermal Zone Information",
         },
         memory: {
           total_bytes: 16 * 1024 ** 3,
@@ -198,9 +219,12 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
           name: "NVIDIA GeForce RTX 3060",
           usage_percent: 74 + Math.sin(tick / 4) * 6,
           dedicated_bytes: 3.2 * 1024 ** 3,
+          memory_total_bytes: 12 * 1024 ** 3,
           shared_bytes: 256 * 1024 ** 2,
-          temperature_c: null,
-          source: "PDH (GPU Engine / GPU Adapter Memory)",
+          temperature_c: 64 + Math.sin(tick / 6) * 3,
+          fan_percent: 52 + Math.sin(tick / 5) * 5,
+          clock_mhz: 1785,
+          source: "NVML (NVIDIA driver sensors)",
         },
         disk: { read_bytes_per_sec: 2_400_000, write_bytes_per_sec: 800_000 },
         network: { rx_bytes_per_sec: 120_000, tx_bytes_per_sec: 40_000 },
@@ -253,6 +277,15 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
         },
         pending_plan: planItems(),
         app_self: { pid: 20000, name: "RastiBoost.exe", cpu_usage: 0.4, memory_bytes: 62 << 20 },
+        fps: {
+          fps: 144 - Math.abs(Math.sin(tick / 3)) * 8,
+          frame_time_ms: 6.9,
+          fps_low_1: 118,
+          pid: 9812,
+          process_name: "cs2.exe",
+          source: "RASTI frame monitor (ETW present events)",
+        },
+        ping: 24 + Math.abs(Math.sin(tick / 7)) * 8,
       };
       return snap as T;
     }
@@ -513,13 +546,54 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
       ] as T;
     case "get_meta":
       return {
-        version: "0.1.0",
+        version: "0.2.0",
         data_dir: "D:\\RastiBoost\\data",
-        elevated: false,
-        presentmon: null,
+        elevated: true,
+        fps_ready: true,
+        fps_reason: null,
+        gpu_driver_version: "31.0.15.3623",
+        gpu_driver_date: "6-21-2024",
+        driver_age_days: 540,
+        portable: false,
         os: "Windows 11 Pro",
         cpu_name: "Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz",
       } as T;
+    case "scan_cleaner":
+      return {
+        categories: [
+          { id: "user_temp", bytes: 420 * 1024 ** 2, files: 312 },
+          { id: "windows_temp", bytes: 86 * 1024 ** 2, files: 41 },
+          { id: "browser_cache", bytes: 1240 * 1024 ** 2, files: 2604 },
+          { id: "crash_dumps", bytes: 0, files: 0 },
+          { id: "wer_reports", bytes: 12 * 1024 ** 2, files: 7 },
+          { id: "shader_cache", bytes: 310 * 1024 ** 2, files: 940 },
+        ],
+        total_bytes: 2068 * 1024 ** 2,
+        total_files: 3904,
+      } as T;
+    case "clean_cleaner":
+      return { freed_bytes: 1500 * 1024 ** 2, deleted_files: 2800, failed_files: 3 } as T;
+    case "boost_now":
+      return planItems().map((i) => ({
+        pid: i.pid,
+        process_name: i.process_name,
+        action: i.action,
+        success: true,
+        message: "Priority set to below_normal",
+        change_id: 1,
+      })) as T;
+    case "export_profile":
+      return "D:\\RastiBoost\\profile.rastiprofile.json" as T;
+    case "import_profile":
+      return { ...profiles[1], id: 99, name: "Imported Profile", is_default: false } as T;
+    case "pick_folder":
+      return "D:\\OneDrive\\RastiBoost" as T;
+    case "cloud_export":
+      return { exported: true, profiles: profiles.length, games: games.length, path: "D:\\OneDrive\\RastiBoost\\rasti-boost-sync.json", exported_at: now() } as T;
+    case "cloud_import":
+      return { exported: false, profiles: 2, games: 1, path: "D:\\OneDrive\\RastiBoost\\rasti-boost-sync.json", exported_at: now() } as T;
+    case "open_external":
+      return undefined as T;
     case "lower_priority":
       return { pid: args?.pid, process_name: "chrome.exe", action: "lower_priority", success: true, message: "Priority set to below_normal", change_id: 32 } as T;
     case "terminate_process":
@@ -537,7 +611,7 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
         fps_delta: null,
         fps_low_delta: null,
         frame_time_delta: null,
-        verdict_key: "benchmark.verdict.improved_cpu",
+        verdict_key: "bench.verdict.improved_cpu",
         explanation: "Frame data was unavailable, but average CPU load dropped.",
       } as T;
     }

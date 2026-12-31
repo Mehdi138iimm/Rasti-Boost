@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Check, Cpu, Gauge, Info, RotateCcw, Sparkles, Thermometer, Zap } from "lucide-react";
 import { useI18n } from "../i18n";
@@ -15,9 +15,31 @@ export default function CpuOptimizer() {
   const setSnapshot = useAppStore((s) => s.setSnapshot);
   const toast = useAppStore((s) => s.toast);
 
-  const plan = snapshot?.pending_plan ?? [];
+  const [preview, setPreview] = useState<PlanItem[]>([]);
+  const pending = snapshot?.pending_plan ?? [];
+  const plan = pending.length > 0 ? pending : preview;
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [working, setWorking] = useState(false);
+  const lastPreviewAt = useRef(0);
+
+  // Outside a game session the snapshot has no pending plan, so ask the engine
+  // for a live preview of what the current mode would do.
+  useEffect(() => {
+    if (!snapshot || snapshot.session) return;
+    const now = Date.now();
+    if (now - lastPreviewAt.current < 2500) return;
+    lastPreviewAt.current = now;
+    let cancelled = false;
+    api
+      .planPreview()
+      .then((items) => {
+        if (!cancelled) setPreview(items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot?.ts, snapshot?.session]);
 
   const keyOf = (item: PlanItem, i: number) => `${item.pid}-${item.action}-${i}`;
 
@@ -31,7 +53,10 @@ export default function CpuOptimizer() {
 
   const toggle = (item: PlanItem, i: number) => {
     const k = keyOf(item, i);
-    setSelected((prev) => ({ ...prev, [k]: !isSelected(item, i) }));
+    setSelected((prev) => {
+      const current = prev[k] === undefined ? true : prev[k];
+      return { ...prev, [k]: !current };
+    });
   };
 
   const allSelected = plan.length > 0 && plan.every((item, i) => isSelected(item, i));

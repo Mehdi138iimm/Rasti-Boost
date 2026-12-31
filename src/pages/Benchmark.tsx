@@ -8,10 +8,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Gauge, Play, Square, Trash2, TrendingDown, TrendingUp, Info } from "lucide-react";
+import { Copy, Gauge, MessageCircle, Play, Send, Square, Trash2, TrendingDown, TrendingUp, Info } from "lucide-react";
 import { useI18n } from "../i18n";
 import { cx, formatDateTime, formatDuration, formatNumber, formatPercent, formatSigned } from "../lib/format";
 import { api } from "../services/api";
+import {
+  buildBenchmarkShareText,
+  copyText,
+  shareToDiscord,
+  shareToTelegram,
+} from "../lib/share";
 import { useAppStore } from "../store/useAppStore";
 import type { BenchmarkComparison, BenchmarkRun, BenchmarkSample } from "../types";
 import {
@@ -155,6 +161,23 @@ export default function Benchmark() {
       })),
     [samples],
   );
+
+  const shareRun = async (run: BenchmarkRun, target: "copy" | "telegram" | "discord") => {
+    const text = buildBenchmarkShareText(run);
+    if (target === "copy") {
+      const ok = await copyText(text);
+      toast(ok ? t("share.copied") : t("toast.failed"), ok ? "success" : "error");
+    } else if (target === "telegram") {
+      try {
+        await shareToTelegram(text);
+      } catch (err) {
+        toast(String(err), "error");
+      }
+    } else {
+      const ok = await shareToDiscord(text);
+      toast(ok ? t("share.discordCopied") : t("toast.failed"), ok ? "success" : "info");
+    }
+  };
 
   const elapsed = startedAt ? Math.max(0, Math.floor(Date.now() / 1000) - startedAt) : 0;
 
@@ -341,9 +364,20 @@ export default function Benchmark() {
           title={`${t("bench.chart")} — ${viewRun.label}`}
           icon={<Gauge className="w-4 h-4" />}
           actions={
-            <span className="text-[11px] text-slate-500">
-              <span className="ltr">{samples.length}</span> {t("bench.samples")}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-500">
+                <span className="ltr">{samples.length}</span> {t("bench.samples")}
+              </span>
+              <IconButton title={t("share.copy")} onClick={() => void shareRun(viewRun, "copy")}>
+                <Copy />
+              </IconButton>
+              <IconButton title={t("share.telegram")} onClick={() => void shareRun(viewRun, "telegram")}>
+                <Send />
+              </IconButton>
+              <IconButton title={t("share.discord")} onClick={() => void shareRun(viewRun, "discord")}>
+                <MessageCircle />
+              </IconButton>
+            </div>
           }
         >
           {samples.length === 0 ? (
