@@ -108,6 +108,9 @@ export const api = {
   checkUpdate: () => call<UpdateInfo>("check_update"),
   installUpdate: (info: UpdateInfo) => call<void>("install_update", { info }),
 
+  // elevation (FPS engine)
+  relaunchAsAdmin: () => call<void>("relaunch_as_admin"),
+
   // meta
   getMeta: () => call<MetaInfo>("get_meta"),
   quitApp: () => call<void>("quit_app"),

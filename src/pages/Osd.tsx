@@ -41,6 +41,18 @@ export default function OsdPage() {
 
   const osd = config?.osd;
   const [pingHost, setPingHost] = useState(osd?.ping_host ?? "8.8.8.8");
+  const [adminBusy, setAdminBusy] = useState(false);
+  const elevated = snapshot?.summary.elevated ?? meta?.elevated ?? false;
+
+  const requestAdmin = async () => {
+    setAdminBusy(true);
+    try {
+      await api.relaunchAsAdmin();
+    } catch {
+      toast(t("osd.adminDeclined"), "error");
+      setAdminBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (osd?.ping_host != null) setPingHost(osd.ping_host);
@@ -200,6 +212,19 @@ export default function OsdPage() {
                     ? `${snapshot.fps.source}${snapshot.fps.process_name ? " · " + snapshot.fps.process_name : ""}`
                     : meta?.fps_reason ?? "—"}
                 </div>
+                {!meta?.fps_ready && !elevated && (
+                  <div className="mt-2.5">
+                    <div className="text-[11px] text-slate-500 mb-1.5">{t("osd.adminHint")}</div>
+                    <button
+                      type="button"
+                      disabled={adminBusy}
+                      onClick={() => void requestAdmin()}
+                      className="rounded-xl bg-neon-400/25 border border-neon-400/40 px-3 py-1.5 text-[11.5px] text-neon-100 hover:bg-neon-400/35 disabled:opacity-50"
+                    >
+                      {t("osd.adminButton")}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

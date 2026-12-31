@@ -396,12 +396,17 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <Card title={t("settings.update")} icon={<RefreshCw className="w-4 h-4" />}>
+        <Card title={t("settings.updateCard")} icon={<RefreshCw className="w-4 h-4" />}>
           <div className="flex flex-col divide-y divide-ink-700/40">
             <SwitchRow
               label={t("settings.autoUpdate")}
               checked={draft.auto_update}
               onChange={(v) => patch({ auto_update: v })}
+            />
+            <SwitchRow
+              label={t("settings.autoElevate")}
+              checked={draft.auto_elevate}
+              onChange={(v) => patch({ auto_elevate: v })}
             />
           </div>
           <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">

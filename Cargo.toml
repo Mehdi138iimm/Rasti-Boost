@@ -3,7 +3,7 @@ members = ["crates/rasti-core", "src-tauri"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 license = "MIT"
 
@@ -35,6 +35,7 @@ windows-sys = { version = "0.101", features = [
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
     "Win32_System_Diagnostics_ToolHelp",
 ] }
 

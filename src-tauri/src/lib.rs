@@ -433,6 +433,22 @@ async fn install_update(app: AppHandle, state: State<'_, AppState>, info: update
 }
 
 // ---------------------------------------------------------------------------
+// Elevation
+// ---------------------------------------------------------------------------
+
+/// Restart as administrator after the user accepts the Windows UAC prompt.
+#[tauri::command]
+fn relaunch_as_admin(app: AppHandle, state: State<'_, AppState>) -> Res<()> {
+    let _ = state.engine.restore_all();
+    if rasti_core::winapi::relaunch_elevated() {
+        app.exit(0);
+        Ok(())
+    } else {
+        Err("Administrator permission was declined.".into())
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Meta / misc
 // ---------------------------------------------------------------------------
 
@@ -655,8 +671,17 @@ pub fn run() {
             open_external,
             check_update,
             install_update,
+            relaunch_as_admin,
         ])
         .setup(move |app| {
+            // The FPS engine reads Windows present events, which needs an elevated
+            // process. When enabled, ask Windows for elevation right away so the
+            // user does not have to start the app manually as administrator.
+            if !rasti_core::winapi::is_elevated() && engine_for_setup.config().auto_elevate {
+                if rasti_core::winapi::relaunch_elevated() {
+                    std::process::exit(0);
+                }
+            }
             let handle = app.handle().clone();
             tray::build_tray(&handle)?;
             spawn_hotkey_thread(handle.clone(), engine_for_setup.clone());

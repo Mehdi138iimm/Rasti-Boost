@@ -79,6 +79,33 @@ pub fn is_elevated() -> bool {
     }
 }
 
+/// Restart the current executable with administrator rights. Windows shows its
+/// UAC prompt. Returns true when the elevated copy started (the caller should
+/// then exit). Returns false when the user declined or elevation is impossible.
+pub fn relaunch_elevated() -> bool {
+    if is_elevated() {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let exe_w = to_wide(&exe.to_string_lossy());
+    let verb_w = to_wide("runas");
+    let params: Vec<String> = std::env::args().skip(1).collect();
+    let params_w = to_wide(&params.join(" "));
+    let rc = unsafe {
+        windows_sys::Win32::UI::Shell::ShellExecuteW(
+            std::ptr::null_mut(),
+            verb_w.as_ptr(),
+            exe_w.as_ptr(),
+            params_w.as_ptr(),
+            std::ptr::null(),
+            windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    (rc as usize) > 32
+}
+
 // ---------------------------------------------------------------------------
 // Priority
 // ---------------------------------------------------------------------------

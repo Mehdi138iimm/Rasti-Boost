@@ -13,6 +13,8 @@ pub mod game_detector;
 #[cfg(windows)]
 pub mod fps_monitor;
 #[cfg(windows)]
+pub mod gpu_adl;
+#[cfg(windows)]
 pub mod gpu_nvml;
 pub mod overlay_detector;
 #[cfg(windows)]

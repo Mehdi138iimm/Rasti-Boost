@@ -669,6 +669,9 @@ pub struct AppConfig {
     /// Check GitHub for a newer version and offer to install it.
     #[serde(default = "default_true")]
     pub auto_update: bool,
+    /// Ask Windows for administrator rights at start (needed for the FPS engine).
+    #[serde(default = "default_true")]
+    pub auto_elevate: bool,
     /// Process names the user explicitly approved for optimization.
     pub approved_targets: Vec<String>,
     /// Process names the user wants protected permanently.
@@ -704,6 +707,7 @@ impl Default for AppConfig {
             autostart: false,
             notifications: true,
             auto_update: true,
+            auto_elevate: true,
             approved_targets: vec![
                 "chrome.exe".into(),
                 "msedge.exe".into(),

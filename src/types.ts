@@ -389,6 +389,7 @@ export interface AppConfig {
   autostart: boolean;
   notifications: boolean;
   auto_update: boolean;
+  auto_elevate: boolean;
   approved_targets: string[];
   allowlist: string[];
   overlay_prefs: Record<string, OverlayPrefs>;

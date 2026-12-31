@@ -6,6 +6,7 @@
 
 #![cfg(windows)]
 
+use crate::gpu_adl::{AdlSample, AmdSensors};
 use crate::gpu_nvml::{GpuSensors, NvmlSample};
 use crate::types::{CpuStats, DiskStats, GpuStats, MemoryStats, NetworkStats};
 use crate::winapi;
@@ -31,6 +32,7 @@ pub struct Telemetry {
     gpu_shared: Option<PdhCounter>,
     thermal: Option<PdhCounter>,
     sensors: GpuSensors,
+    amd: AmdSensors,
     gpu_name: String,
     disks: Option<Disks>,
     networks: Option<Networks>,
@@ -76,8 +78,9 @@ impl Telemetry {
             unsafe { PdhCollectQueryData(query) };
         }
 
-        // Optional NVIDIA driver sensors (temperature, fan, clocks, VRAM).
+        // Optional driver sensors: NVIDIA (NVML) or AMD (ADL), whichever is present.
         let sensors = GpuSensors::load();
+        let amd = AmdSensors::load();
         let gpu_name = sensors.name().unwrap_or_else(|| {
             winapi::read_hklm_string(
                 r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000",
@@ -93,6 +96,7 @@ impl Telemetry {
             gpu_shared,
             thermal,
             sensors,
+            amd,
             gpu_name,
             disks: Disks::new_with_refreshed_list().ok(),
             networks: Networks::new_with_refreshed_list().ok(),
@@ -229,10 +233,12 @@ impl Telemetry {
         }
 
         let nv: Option<NvmlSample> = self.sensors.sample();
+        let adl: Option<AdlSample> = if nv.is_some() { None } else { self.amd.sample() };
 
         let gpu_usage = nv
             .as_ref()
             .and_then(|n| n.utilization_percent)
+            .or_else(|| adl.as_ref().and_then(|a| a.utilization_percent))
             .or_else(|| {
                 self.gpu_util
                     .as_ref()
@@ -256,7 +262,26 @@ impl Telemetry {
             .and_then(|c| self.sum_counter(c, None))
             .map(|v| v.max(0.0) as u64);
 
-        if gpu_usage.is_some() || dedicated.is_some() || shared.is_some() {
+        let temperature = nv
+            .as_ref()
+            .and_then(|n| n.temperature_c)
+            .or_else(|| adl.as_ref().and_then(|a| a.temperature_c));
+        let fan = nv
+            .as_ref()
+            .and_then(|n| n.fan_percent)
+            .or_else(|| adl.as_ref().and_then(|a| a.fan_percent));
+        let clock = nv
+            .as_ref()
+            .and_then(|n| n.clock_mhz)
+            .or_else(|| adl.as_ref().and_then(|a| a.clock_mhz));
+
+        if gpu_usage.is_some()
+            || dedicated.is_some()
+            || shared.is_some()
+            || temperature.is_some()
+            || fan.is_some()
+            || clock.is_some()
+        {
             let name = nv
                 .as_ref()
                 .map(|n| n.name.clone())
@@ -268,11 +293,13 @@ impl Telemetry {
                 dedicated_bytes: dedicated,
                 memory_total_bytes: nv.as_ref().and_then(|n| n.memory_total_bytes),
                 shared_bytes: shared,
-                temperature_c: nv.as_ref().and_then(|n| n.temperature_c),
-                fan_percent: nv.as_ref().and_then(|n| n.fan_percent),
-                clock_mhz: nv.as_ref().and_then(|n| n.clock_mhz),
+                temperature_c: temperature,
+                fan_percent: fan,
+                clock_mhz: clock,
                 source: if nv.is_some() {
                     "NVML (NVIDIA driver sensors)".into()
+                } else if adl.is_some() {
+                    "ADL (AMD driver sensors)".into()
                 } else {
                     "PDH (GPU Engine / GPU Adapter Memory)".into()
                 },

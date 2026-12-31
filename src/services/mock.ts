@@ -105,6 +105,7 @@ let config: AppConfig = {
   autostart: false,
   notifications: true,
   auto_update: true,
+  auto_elevate: true,
   approved_targets: ["chrome.exe", "Telegram.exe", "OneDrive.exe", "Discord.exe"],
   allowlist: [],
   overlay_prefs: {},
@@ -609,6 +610,8 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
         sums_url: null,
       } as T;
     case "install_update":
+      return undefined as T;
+    case "relaunch_as_admin":
       return undefined as T;
     case "lower_priority":
       return { pid: args?.pid, process_name: "chrome.exe", action: "lower_priority", success: true, message: "Priority set to below_normal", change_id: 32 } as T;

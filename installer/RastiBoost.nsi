@@ -5,7 +5,7 @@ Unicode True
 
 !define APP_NAME "RASTI BOOST"
 !define APP_PUBLISHER "RASTI BOOST"
-!define APP_VERSION "0.2.1"
+!define APP_VERSION "0.2.2"
 !define APP_EXE "RastiBoost.exe"
 !define APP_ID "com.rastiboost.optimizer"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"

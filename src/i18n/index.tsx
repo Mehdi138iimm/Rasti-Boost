@@ -532,6 +532,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "settings.driverOk": "به‌روز",
 
     "settings.update": "بروزرسانی خودکار",
+    "settings.updateCard": "بروزرسانی و دسترسی",
     "settings.autoUpdate": "بررسی خودکار نسخه جدید در گیت‌هاب",
     "settings.checkUpdate": "بررسی بروزرسانی",
     "settings.checking": "در حال بررسی…",
@@ -544,6 +545,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "update.later": "بعداً",
     "update.downloading": "در حال دریافت…",
     "update.started": "نصب‌کننده اجرا شد؛ برنامه بسته می‌شود و بعد از نصب دوباره بازش کنید.",
+    "osd.adminButton": "راه‌اندازی مجدد با دسترسی ادمین",
+    "osd.adminHint": "FPS فقط با دسترسی ادمین اندازه‌گیری می‌شود و ویندوز راه دیگری ندارد. با یک کلیک، ویندوز اجازه را می‌پرسد و برنامه دوباره باز می‌شود.",
+    "osd.adminDeclined": "دسترسی ادمین رد شد؛ FPS فعال نشد.",
+    "settings.autoElevate": "درخواست خودکار دسترسی ادمین هنگام شروع (برای FPS)",
   },
 
   en: {
@@ -1075,6 +1080,7 @@ export const dict: Record<Lang, Record<string, string>> = {
     "settings.driverOk": "Up to date",
 
     "settings.update": "Automatic updates",
+    "settings.updateCard": "Updates and permissions",
     "settings.autoUpdate": "Check GitHub for a new version automatically",
     "settings.checkUpdate": "Check for updates",
     "settings.checking": "Checking…",
@@ -1087,6 +1093,10 @@ export const dict: Record<Lang, Record<string, string>> = {
     "update.later": "Later",
     "update.downloading": "Downloading…",
     "update.started": "The installer started; the app closes now. Open RASTI BOOST again after the install.",
+    "osd.adminButton": "Restart as administrator",
+    "osd.adminHint": "FPS needs administrator rights; Windows offers no other way. One click opens the Windows prompt and restarts the app.",
+    "osd.adminDeclined": "Administrator permission was declined; FPS stayed off.",
+    "settings.autoElevate": "Ask for administrator rights automatically at start (for FPS)",
   },
 };
 

@@ -21,8 +21,8 @@ use windows_sys::Win32::Foundation::WIN32_ERROR;
 use windows_sys::Win32::System::Diagnostics::Etw::{
     CloseTrace, ControlTraceW, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW, CONTROLTRACE_HANDLE,
     ENABLE_TRACE_PARAMETERS, EVENT_FILTER_DESCRIPTOR, EVENT_FILTER_TYPE_EVENT_ID, EVENT_RECORD,
-    EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_LOGFILEW, EVENT_TRACE_PRIVATE_LOGGER_MODE, EVENT_TRACE_PROPERTIES,
-    EVENT_TRACE_REAL_TIME_MODE, PROCESS_TRACE_MODE_EVENT_RECORD, PROCESS_TRACE_MODE_REAL_TIME,
+    EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_LOGFILEW, EVENT_TRACE_PROPERTIES, EVENT_TRACE_REAL_TIME_MODE,
+    PROCESS_TRACE_MODE_EVENT_RECORD, PROCESS_TRACE_MODE_REAL_TIME,
 };
 use windows_sys::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 
@@ -76,11 +76,18 @@ unsafe extern "system" fn on_event(record: *mut EVENT_RECORD) {
         return;
     }
     let ctx = &*(rec.UserContext as *const Ctx);
-    let mut qpc: i64 = 0;
-    if unsafe { QueryPerformanceCounter(&mut qpc) } == 0 || qpc <= 0 {
-        return;
-    }
-    let t = qpc as f64 / ctx.qpf;
+    // The session uses the QPC clock (ClientContext = 1), so the event header
+    // timestamp is already in QPC ticks. Fall back to reading the clock now.
+    let header_ts = rec.EventHeader.TimeStamp;
+    let t = if header_ts > 0 {
+        header_ts as f64 / ctx.qpf
+    } else {
+        let mut qpc: i64 = 0;
+        if unsafe { QueryPerformanceCounter(&mut qpc) } == 0 || qpc <= 0 {
+            return;
+        }
+        qpc as f64 / ctx.qpf
+    };
     let state = &*ctx.state;
     if let Ok(mut st) = state.lock() {
         let entry = st.per_pid.entry(pid).or_default();
@@ -112,7 +119,10 @@ fn properties_buffer(name: &str) -> Vec<u64> {
         (*p).Wnode.BufferSize = total as u32;
         (*p).Wnode.ClientContext = 1; // QPC clock
         (*p).Wnode.Flags = 0x0002_0000; // WNODE_FLAG_TRACED_GUID
-        (*p).LogFileMode = EVENT_TRACE_REAL_TIME_MODE | EVENT_TRACE_PRIVATE_LOGGER_MODE;
+        // System-wide real-time session. Private logger sessions cannot use
+        // real-time delivery and only see the calling process, so they cannot
+        // measure a game's frames.
+        (*p).LogFileMode = EVENT_TRACE_REAL_TIME_MODE;
         (*p).BufferSize = 64;
         (*p).MinimumBuffers = 4;
         (*p).MaximumBuffers = 64;
@@ -196,17 +206,35 @@ fn run_monitor(
     let name_w = wide(SESSION_NAME);
     let mut props = properties_buffer(SESSION_NAME);
     let mut session = CONTROLTRACE_HANDLE { Value: 0 };
-    let rc = unsafe {
+    let mut rc = unsafe {
         StartTraceW(
             &mut session,
             name_w.as_ptr(),
             props.as_mut_ptr() as *mut EVENT_TRACE_PROPERTIES,
         )
     };
+    if rc == 183 {
+        // ERROR_ALREADY_EXISTS: a stale session from a crashed run. Stop it and retry once.
+        stop_session(SESSION_NAME);
+        props = properties_buffer(SESSION_NAME);
+        session = CONTROLTRACE_HANDLE { Value: 0 };
+        rc = unsafe {
+            StartTraceW(
+                &mut session,
+                name_w.as_ptr(),
+                props.as_mut_ptr() as *mut EVENT_TRACE_PROPERTIES,
+            )
+        };
+    }
     if rc != 0 {
-        fail(format!(
-            "The frame trace could not start (Windows error {rc}). Run RASTI BOOST as administrator."
-        ));
+        let msg = if rc == 5 || rc == 1314 {
+            format!(
+                "Windows blocked the FPS trace (error {rc}). Windows requires administrator rights for any FPS overlay that reads frames from outside the game."
+            )
+        } else {
+            format!("The frame trace could not start (Windows error {rc}).")
+        };
+        fail(msg);
         return;
     }
 
@@ -414,6 +442,25 @@ mod tests {
         assert_eq!(count, 101);
         assert!((fps - 100.0).abs() < 0.5);
         assert!((ft - 10.0).abs() < 0.1);
+    }
+
+    /// Live check (run elevated with `cargo test -p rasti-core -- --ignored`).
+    #[test]
+    #[ignore]
+    fn live_frame_monitor_starts_when_elevated() {
+        let m = FrameMonitor::new();
+        let mut reason = None;
+        for _ in 0..50 {
+            let (ok, r) = m.status();
+            if ok || r.is_some() {
+                reason = r;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let (ok, latest) = m.status();
+        println!("frame monitor available={ok} reason={:?}", latest.or(reason));
+        assert!(ok, "frame monitor must start when elevated");
     }
 
     #[test]

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.2 — 2026-12-31
+
+### Fixed
+
+- FPS engine (`fps_monitor.rs`): the trace session used the private-logger flag together with real-time mode. Windows does not allow that combination (StartTrace returned error 5) and private sessions only see the calling process, so no game frame could ever be counted. The session is now a normal system-wide real-time ETW session (the same mode PresentMon uses), uses the QPC timestamp of each event, retries once after a stale session (error 183), and reports a clear reason when Windows denies access.
+- Ping row always showed `—`: the ICMP echo request used a TTL of 0, so Windows returned `IP_TTL_EXPIRED_TRANSIT`. TTL is now 128 and the live test gets a reply.
+- GPU sensors had no values on AMD cards: added optional `gpu_adl.rs` (AMD driver library `atiadlxx.dll`, loaded dynamically) for GPU usage, temperature (OverdriveN, fallbacks Overdrive5/6), fan speed and engine clock. NVIDIA (NVML) and Windows PDH still apply when ADL is absent.
+
+### Added
+
+- Automatic administrator request: when RASTI BOOST starts without administrator rights and `auto_elevate` is on (default), it asks Windows once (UAC prompt) and restarts itself elevated, so FPS works without right-clicking "Run as administrator". If the prompt is declined the app still runs with the remaining metrics. A one-click "Restart as administrator" button is shown on the OSD page when the app is not elevated, and the option is in Settings → Updates and permissions.
+
+### Tested
+
+- `cargo test -p rasti-core`: 62 passed, 0 failed; live checks passed: ping reply, ADL sample on AMD Radeon RX 580 (usage, 37 °C, clock, fan).
+- `npm run build` and `cargo check -p rasti-boost`: passed.
+
+### Not tested
+
+- The elevated FPS trace could not be run here (no interactive UAC approval during the build), so real in-game FPS is unverified.
+- CPU temperature is unavailable on this machine: the ACPI thermal zone is not exposed by Windows on this hardware/driver. It stays N/A.
+
 ## 0.2.1 — 2026-12-31
 
 ### Added

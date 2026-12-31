@@ -45,7 +45,14 @@ fn ping_once(handle: windows_sys::Win32::Foundation::HANDLE, host: &str) -> Opti
     let ip = u32::from_ne_bytes(target.octets());
     let request = [0x52u8; 32];
     let mut reply_buf = [0u64; 64];
-    let options = IP_OPTION_INFORMATION::default();
+    // A TTL of 0 makes the echo expire at the first hop (IP_TTL_EXPIRED_TRANSIT).
+    let options = IP_OPTION_INFORMATION {
+        Ttl: 128,
+        Tos: 0,
+        Flags: 0,
+        OptionsSize: 0,
+        OptionsData: std::ptr::null_mut(),
+    };
     let n = unsafe {
         IcmpSendEcho(
             handle,
@@ -149,6 +156,22 @@ impl Drop for PingMonitor {
 #[cfg(test)]
 mod tests {
     use super::clean_host;
+
+    /// Live ICMP check (run with `cargo test -p rasti-core -- --ignored`).
+    #[test]
+    #[ignore]
+    fn live_ping_gets_a_reply() {
+        let mon = super::PingMonitor::new();
+        let mut got = None;
+        for _ in 0..30 {
+            got = mon.value();
+            if got.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(got.is_some(), "ping must return a value");
+    }
 
     #[test]
     fn host_is_sanitised() {
