@@ -93,23 +93,23 @@ export default function RamManager() {
               <AreaChart data={chartData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
                 <defs>
                   <linearGradient id="ramFill2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#a78bfa" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--t-secondary)" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="var(--t-secondary)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#1d2740" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="time" tick={{ fill: "#64748b", fontSize: 10 }} minTickGap={40} stroke="#1d2740" />
-                <YAxis domain={[0, 100]} tick={{ fill: "#64748b", fontSize: 10 }} stroke="#1d2740" width={40} />
+                <CartesianGrid stroke="var(--t-bg-700)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="time" tick={{ fill: "var(--t-muted-2)", fontSize: 10 }} minTickGap={40} stroke="var(--t-bg-700)" />
+                <YAxis domain={[0, 100]} tick={{ fill: "var(--t-muted-2)", fontSize: 10 }} stroke="var(--t-bg-700)" width={40} />
                 <Tooltip
-                  contentStyle={{ background: "#0c1120", border: "1px solid #2a3556", borderRadius: 12, fontSize: 12 }}
-                  labelStyle={{ color: "#94a3b8" }}
+                  contentStyle={{ background: "var(--t-bg-850)", border: "1px solid var(--t-border)", borderRadius: 12, fontSize: 12 }}
+                  labelStyle={{ color: "var(--t-muted)" }}
                 />
                 <ReferenceLine y={threshold} stroke="#fbbf24" strokeDasharray="4 4" />
                 <Area
                   type="monotone"
                   dataKey="ram"
                   name="RAM %"
-                  stroke="#a78bfa"
+                  stroke="var(--t-secondary)"
                   strokeWidth={2}
                   fill="url(#ramFill2)"
                   isAnimationActive={false}

@@ -386,16 +386,16 @@ export default function Benchmark() {
             <div className="ltr">
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={chartData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
-                  <CartesianGrid stroke="#1d2740" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="idx" tick={{ fill: "#64748b", fontSize: 10 }} stroke="#1d2740" />
-                  <YAxis domain={[0, 100]} tick={{ fill: "#64748b", fontSize: 10 }} stroke="#1d2740" width={40} />
+                  <CartesianGrid stroke="var(--t-bg-700)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="idx" tick={{ fill: "var(--t-muted-2)", fontSize: 10 }} stroke="var(--t-bg-700)" />
+                  <YAxis domain={[0, 100]} tick={{ fill: "var(--t-muted-2)", fontSize: 10 }} stroke="var(--t-bg-700)" width={40} />
                   <Tooltip
-                    contentStyle={{ background: "#0c1120", border: "1px solid #2a3556", borderRadius: 12, fontSize: 12 }}
-                    labelStyle={{ color: "#94a3b8" }}
+                    contentStyle={{ background: "var(--t-bg-850)", border: "1px solid var(--t-border)", borderRadius: 12, fontSize: 12 }}
+                    labelStyle={{ color: "var(--t-muted)" }}
                   />
-                  <Line type="monotone" dataKey="cpu" name="CPU %" stroke="#38bdf8" strokeWidth={1.8} dot={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="ram" name="RAM %" stroke="#a78bfa" strokeWidth={1.8} dot={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="gpu" name="GPU %" stroke="#34d399" strokeWidth={1.8} dot={false} isAnimationActive={false} connectNulls />
+                  <Line type="monotone" dataKey="cpu" name="CPU %" stroke="var(--t-accent)" strokeWidth={1.8} dot={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="ram" name="RAM %" stroke="var(--t-secondary)" strokeWidth={1.8} dot={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="gpu" name="GPU %" stroke="var(--t-good)" strokeWidth={1.8} dot={false} isAnimationActive={false} connectNulls />
                 </LineChart>
               </ResponsiveContainer>
             </div>

@@ -9,11 +9,14 @@ import {
   Network,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Thermometer,
+  Trash2,
   Wifi,
   Zap,
 } from "lucide-react";
+import { playSound } from "../services/soundService";
 import { useI18n } from "../i18n";
 import {
   cx,
@@ -66,7 +69,10 @@ export default function Dashboard() {
         const results = await api.applyPlan(items);
         const ok = results.filter((r) => r.success).length;
         const failed = results.filter((r) => !r.success);
-        if (ok > 0) toast(`${ok} ${t("toast.planApplied")}`, "success");
+        if (ok > 0) {
+          playSound("optimized");
+          toast(`${ok} ${t("toast.planApplied")}`, "success");
+        }
         for (const f of failed) toast(`${f.process_name}: ${f.message}`, "error");
         const snap = await api.getSnapshot();
         if (snap) setSnapshot(snap);
@@ -96,6 +102,7 @@ export default function Dashboard() {
 
   const boostNow = useCallback(async () => {
     setWorking(true);
+    playSound("boost");
     try {
       const results = await api.boostNow();
       const ok = results.filter((r) => r.success).length;
@@ -235,6 +242,32 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Quick actions */}
+      <Card title={t("dash.quick")} icon={<Zap className="w-4 h-4" />}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[
+            { key: "games", icon: <Gamepad2 />, label: t("dash.quick.games") },
+            { key: "cleaner", icon: <Trash2 />, label: t("dash.quick.clean") },
+            { key: "ram", icon: <MemoryStick />, label: t("dash.quick.ram") },
+            { key: "cpu", icon: <Cpu />, label: t("dash.quick.cpu") },
+            { key: "profiles", icon: <SlidersHorizontal />, label: t("dash.quick.profiles") },
+            { key: "tips", icon: <Sparkles />, label: t("dash.quick.tips") },
+          ].map((q) => (
+            <button
+              key={q.key}
+              type="button"
+              onClick={() => setPage(q.key as never)}
+              className="rounded-xl border border-ink-700/60 bg-ink-850/60 hover:bg-ink-800 px-3 py-2.5 flex items-center gap-2.5 text-start transition-colors"
+            >
+              <span className="w-8 h-8 rounded-lg bg-neon-400/12 text-neon-400 flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4">
+                {q.icon}
+              </span>
+              <span className="text-[12px] text-slate-200 truncate">{q.label}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
 
       {/* Active game + plan */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">

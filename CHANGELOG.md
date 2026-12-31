@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+### Added
+
+- **Theme system (10 built-in themes + Christmas):** Midnight (default), Obsidian, Cyber Neon, Aurora, Ocean, Crimson, Emerald, Amethyst, Solar and Minimal Light. Themes are CSS variables written to `<html>` by `themeService.applyThemeToDom`, so the whole UI re-themes instantly with no React re-render and no restart. Because the palette lives in the existing Tailwind tokens, charts, rings, glass cards and tooltips follow the theme as well.
+- **Theme Studio** (Settings → استودیو تم / Theme Studio): live preview (apply or cancel), color swatches and a mini dashboard preview per theme, custom theme editor (13 colors + 4 chart colors + light flag) with live preview, duplicate, delete, import and export as JSON. Import validates the file structure and requires `#rrggbb` colors; nothing is executed.
+- **Seasonal Christmas theme — Winter Wonderland:** always available but never applied automatically. Remembers the previous theme and returns to it with one click (banner or sidebar switch). Options: Christmas decorations (banner / ribbon), snowfall on/off (off by default), snow density (low 20 / medium 40 / high 80) and performance notes. Snow is a single lightweight canvas that pauses when the window is hidden and stops during game sessions, in Ultra Lightweight Mode, when animations are off or when Windows reduced motion is on.
+- **Sound & audio system (optional, off by default):** 14 events (click, success, error, warning, boost, game detected, session start/end, optimized, theme changed, settings saved, dialog open/close, hover), master volume, hover sounds (off by default), auto-mute during game sessions. 5 built-in packs (Default, Cyber, Soft, Gaming, Christmas) synthesized at play time with WebAudio (no audio files bundled, nothing downloaded). Custom packs: create, rename, delete, export/import as JSON with audio embedded as data URLs, assign a WAV/OGG/MP3 file (max 1.5 MB, validated by extension and size) per event; files are stored in IndexedDB and events without a file fall back to the built-in Default sound. AudioContext is created lazily on the first sound.
+- **Animations & Ultra Lightweight Mode** (Settings → عملکرد / Performance): toggle decorative animations; Ultra Lightweight Mode turns off all decorations, snow, animations and UI sounds, removes blur/extra shadows and throttles chart points (at most one update every 3 s). Both are also disabled/honoured automatically when Windows asks for reduced motion.
+- **Redesigned shell:** collapsible sidebar (228 px ↔ 68 px, persisted) with grouped navigation (Monitor & optimize / Tools / System), top bar with monitoring status, CPU/RAM chips, Boost Now button and Settings shortcut, Christmas ribbon and banner, quick-actions row on the dashboard.
+- **Settings center:** sticky save bar and 11 section tabs — General, Appearance, Theme Studio, Sound & audio, Animations, Performance, Monitoring, Notifications, Language, Advanced, About. All existing options, targets, allowlist, cloud sync, update and restore controls are preserved.
+- Full Persian (RTL) and English (LTR) translations for every new string.
+- `docs/reports/UI-Redesign-Report.md`: measured bundle sizes before/after and what was verified.
+
+### Changed
+
+- Remaining hardcoded chart and ring colors in Benchmark, CPU optimizer, RAM manager and shared UI components now use theme CSS variables.
+- Settings navigation, modal dialogs and toasts trigger the optional UI sounds; dialogs get `role="dialog"` and a subtle pop-in animation.
+
+### Tested
+
+- `npm run build` (`tsc --noEmit` + `vite build`): passed.
+- `cargo check -p rasti-boost --target x86_64-pc-windows-msvc` and `cargo test -p rasti-core --target x86_64-pc-windows-msvc`: see release notes; no Rust logic changed in this version.
+- Browser preview (Vite dev server, mock backend): 10 theme cards render and Apply switches the DOM theme instantly (checked `minimal-light`: light flag, background, text and accent variables); Christmas toggle switches the theme, shows the ribbon and banner, persists snow/density prefs and mounts the snow canvas when no game is active; theme JSON import rejects invalid JSON and invalid schema, accepts a valid theme, applies, exports and duplicates it; Ultra Lightweight switch sets both the pref and the `ultra-light` class; language switch changes `dir` to `ltr` and back to `rtl`; sound settings persist enabled/pack; no console errors.
+
+### Not tested
+
+- The release `.exe` was not run interactively here: runtime CPU/RAM of the new UI, the sound output itself (audible check) and the snowfall animation were not measured/seen; only bundle size and the mock-mode browser preview were checked.
+- Snowfall was not visually reviewed while animating: the preview tab was hidden (`document.hidden`) during the check, which pauses the loop by design, and the mock backend reports an active game.
+- Imported custom sound files (WAV/OGG/MP3) were not played back in a real run.
+
 ## 0.2.2 — 2026-12-31
 
 ### Fixed

@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { clamp, cx } from "../lib/format";
+import { playSound } from "../services/soundService";
 
 export type Tone = "neutral" | "good" | "warn" | "bad" | "accent" | "violet";
 
@@ -22,13 +23,14 @@ export const toneBg: Record<Tone, string> = {
   violet: "bg-violet-400/15 text-violet-400 border-violet-400/30",
 };
 
+// SVG-friendly CSS variables so charts and rings follow the active theme.
 export const toneStroke: Record<Tone, string> = {
-  neutral: "#94a3b8",
-  good: "#34d399",
-  warn: "#fbbf24",
-  bad: "#f87171",
-  accent: "#38bdf8",
-  violet: "#a78bfa",
+  neutral: "var(--t-muted)",
+  good: "var(--t-good)",
+  warn: "var(--t-warn)",
+  bad: "var(--t-bad)",
+  accent: "var(--t-accent)",
+  violet: "var(--t-secondary)",
 };
 
 export function Card({
@@ -219,7 +221,7 @@ export function Ring({
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1d2740" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--t-bg-700)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -307,16 +309,24 @@ export function Modal({
   footer?: ReactNode;
   width?: number;
 }) {
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) playSound("dialogOpen");
+    if (!open && wasOpen.current) playSound("dialogClose");
+    wasOpen.current = open;
+  }, [open]);
   if (!open) return null;
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-6 fade-in"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="glass rounded-2xl flex flex-col max-h-[86vh] w-full"
+        className="glass rounded-2xl flex flex-col max-h-[86vh] w-full pop-in"
         style={{ maxWidth: width }}
       >
         <header className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-ink-700/60">

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { playSound } from "../services/soundService";
 import type {
   AppConfig,
   GameSessionEvent,
@@ -67,6 +68,7 @@ export const useAppStore = create<AppStore>((set) => ({
   setMeta: (meta) => set({ meta }),
   setEvent: (event) => set({ event }),
   toast: (message, kind = "info") => {
+    playSound(kind === "success" ? "success" : kind === "error" ? "error" : "warning");
     const id = toastId++;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, kind }] }));
     window.setTimeout(() => {

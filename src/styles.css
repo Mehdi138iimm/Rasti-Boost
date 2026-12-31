@@ -22,27 +22,85 @@
   font-display: swap;
 }
 
-@theme {
-  --color-ink-950: #05070f;
-  --color-ink-900: #080b16;
-  --color-ink-850: #0c1120;
-  --color-ink-800: #111829;
-  --color-ink-750: #161e33;
-  --color-ink-700: #1d2740;
-  --color-ink-600: #2a3556;
-  --color-ink-500: #3b4770;
+/*
+ * Theme tokens.
+ * Every color utility in the app (ink-*, neon-*, violet-*, slate-*, good/warn/bad)
+ * resolves to a CSS variable, so switching a theme only rewrites the variables
+ * on <html> - no component needs to re-render or change classes.
+ */
+@theme inline {
+  --color-ink-950: var(--t-bg-950);
+  --color-ink-900: var(--t-bg-900);
+  --color-ink-850: var(--t-bg-850);
+  --color-ink-800: var(--t-bg-800);
+  --color-ink-750: var(--t-bg-750);
+  --color-ink-700: var(--t-bg-700);
+  --color-ink-600: var(--t-bg-600);
+  --color-ink-500: var(--t-bg-500);
 
-  --color-neon-400: #38bdf8;
-  --color-neon-500: #0ea5e9;
-  --color-violet-400: #a78bfa;
-  --color-violet-500: #8b5cf6;
+  --color-slate-50: var(--t-text-strong);
+  --color-slate-100: var(--t-text);
+  --color-slate-200: var(--t-text);
+  --color-slate-300: var(--t-text-soft);
+  --color-slate-400: var(--t-muted);
+  --color-slate-500: var(--t-muted);
+  --color-slate-600: var(--t-muted-2);
+  --color-slate-700: var(--t-muted-2);
 
-  --color-good: #34d399;
-  --color-warn: #fbbf24;
-  --color-bad: #f87171;
+  --color-neon-100: var(--t-accent-softer);
+  --color-neon-200: var(--t-accent-softer);
+  --color-neon-300: var(--t-accent-soft);
+  --color-neon-400: var(--t-accent);
+  --color-neon-500: var(--t-accent-2);
+
+  --color-violet-200: var(--t-secondary-softer);
+  --color-violet-300: var(--t-secondary-soft);
+  --color-violet-400: var(--t-secondary);
+  --color-violet-500: var(--t-secondary-2);
+
+  --color-good: var(--t-good);
+  --color-warn: var(--t-warn);
+  --color-bad: var(--t-bad);
 
   --font-sans: "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif;
   --font-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+}
+
+/* Default palette (Midnight) - also replaced at runtime by themeService. */
+:root {
+  --t-bg-950: #05070f;
+  --t-bg-900: #080c17;
+  --t-bg-850: #0c1120;
+  --t-bg-800: #111829;
+  --t-bg-750: #161e33;
+  --t-bg-700: #1d2740;
+  --t-bg-600: #2a3556;
+  --t-bg-500: #3b4770;
+  --t-sidebar: #070b17;
+  --t-surface-1: #111829;
+  --t-surface-2: #0a0f1d;
+  --t-border: #2a3556;
+  --t-text-strong: #f1f5f9;
+  --t-text: #e2e8f0;
+  --t-text-soft: #cbd5e1;
+  --t-muted: #94a3b8;
+  --t-muted-2: #64748b;
+  --t-accent: #38bdf8;
+  --t-accent-2: #0ea5e9;
+  --t-accent-soft: #7dd3fc;
+  --t-accent-softer: #bae6fd;
+  --t-secondary: #a78bfa;
+  --t-secondary-2: #8b5cf6;
+  --t-secondary-soft: #c4b5fd;
+  --t-secondary-softer: #ddd6fe;
+  --t-good: #34d399;
+  --t-warn: #fbbf24;
+  --t-bad: #f87171;
+  --t-chart-1: #38bdf8;
+  --t-chart-2: #8b5cf6;
+  --t-chart-3: #34d399;
+  --t-chart-4: #fbbf24;
+  color-scheme: dark;
 }
 
 html,
@@ -53,14 +111,17 @@ body,
 
 body {
   margin: 0;
-  background: radial-gradient(1200px 600px at 85% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 10% 110%, rgba(56, 189, 248, 0.14), transparent 55%), #05070f;
-  color: #e2e8f0;
+  background:
+    radial-gradient(1100px 560px at 88% -12%, color-mix(in srgb, var(--t-secondary) 16%, transparent), transparent 62%),
+    radial-gradient(900px 520px at 8% 112%, color-mix(in srgb, var(--t-accent) 12%, transparent), transparent 58%),
+    var(--t-bg-950);
+  color: var(--t-text);
   font-family: var(--font-sans);
   font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* Numeric cells should always read left-to-right, even in RTL layout. */
@@ -71,32 +132,47 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232d4a;
+  background: color-mix(in srgb, var(--t-bg-600) 85%, transparent);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #33406b;
+  background: var(--t-bg-500);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--t-accent) 35%, transparent);
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--t-accent) 75%, transparent);
+  outline-offset: 2px;
 }
 
 .glass {
-  background: linear-gradient(180deg, rgba(17, 24, 41, 0.92), rgba(10, 14, 26, 0.92));
-  border: 1px solid rgba(42, 53, 86, 0.55);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(180deg, var(--t-surface-1), var(--t-surface-2));
+  border: 1px solid var(--t-border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -26px rgba(0, 0, 0, 0.85);
+}
+
+[data-light="true"] .glass {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 12px 28px -22px rgba(15, 23, 42, 0.35);
 }
 
 .glow-accent {
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 32px -8px rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--t-accent) 35%, transparent),
+    0 0 30px -10px color-mix(in srgb, var(--t-accent) 55%, transparent);
 }
 
 .row-hover:hover {
-  background: rgba(42, 53, 86, 0.28);
+  background: color-mix(in srgb, var(--t-bg-700) 40%, transparent);
 }
 
 @keyframes pulse-soft {
@@ -123,11 +199,38 @@ body {
   }
 }
 .fade-in {
-  animation: fade-in 0.18s ease-out;
+  animation: fade-in 0.16s ease-out;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.pop-in {
+  animation: pop-in 0.15s ease-out;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.twinkle {
+  animation: twinkle 2.6s ease-in-out infinite;
 }
 
 input[type="range"] {
-  accent-color: #38bdf8;
+  accent-color: var(--t-accent);
 }
 
 input,
@@ -144,6 +247,83 @@ select {
 }
 
 select option {
-  background: #0c1120;
-  color: #e2e8f0;
+  background: var(--t-bg-850);
+  color: var(--t-text);
+}
+
+input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  border: 1px solid var(--t-border);
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 7px;
+}
+
+/*
+ * Animations off: user setting, Ultra Lightweight Mode, or Windows reduced motion.
+ * One rule disables decorative motion without touching functionality.
+ */
+.anim-off *,
+.anim-off *::before,
+.anim-off *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Ultra Lightweight Mode: no decorative layers at all. */
+.ultra-light .deco-only {
+  display: none !important;
+}
+.ultra-light .glass {
+  box-shadow: none;
+  backdrop-filter: none !important;
+}
+.ultra-light .backdrop-blur,
+.ultra-light .backdrop-blur-sm {
+  backdrop-filter: none !important;
+}
+
+/* Seasonal (Christmas) accents - shown only while the Christmas theme is active. */
+.xmas-only {
+  display: none !important;
+}
+[data-theme="christmas"] .xmas-only {
+  display: flex !important;
+}
+.xmas-ribbon {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--t-primary-red, #e11d48) 35%, transparent), color-mix(in srgb, var(--t-accent) 22%, transparent));
+  border: 1px solid color-mix(in srgb, var(--t-accent) 40%, transparent);
+}
+.xmas-frost {
+  border-color: color-mix(in srgb, var(--t-accent) 45%, var(--t-border)) !important;
+}
+[data-theme="christmas"] .glass {
+  border-color: color-mix(in srgb, var(--t-accent) 30%, var(--t-border));
+}
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
 }

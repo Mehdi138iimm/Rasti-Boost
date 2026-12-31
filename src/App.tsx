@@ -3,7 +3,10 @@ import { Layout } from "./components/Layout";
 import { I18nContext, makeTranslator, type I18n, type Lang } from "./i18n";
 
 import { api, isTauri, onBoostNow, onGameEvent, onSnapshot } from "./services/api";
+import { playSound, setGameActiveForSound } from "./services/soundService";
 import { useAppStore } from "./store/useAppStore";
+import { useSoundStore } from "./store/useSoundStore";
+import { useThemeStore } from "./store/useThemeStore";
 import type { HistoryPoint, OptimizationMode, Snapshot } from "./types";
 import Dashboard from "./pages/Dashboard";
 import Processes from "./pages/Processes";
@@ -65,6 +68,45 @@ export default function App() {
     document.documentElement.dir = dir;
   }, [lang, dir]);
 
+  // One delegated click listener gives every button a UI click sound, and a
+  // hover listener (off by default) handles optional hover sounds. No page
+  // needs its own audio code.
+  useEffect(() => {
+    let lastHover: Element | null = null;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      const btn = target?.closest?.("button, [role='switch']");
+      if (btn && !btn.hasAttribute("data-no-sound") && !(btn as HTMLButtonElement).disabled) {
+        playSound("click");
+      }
+    };
+    const onOver = (e: PointerEvent) => {
+      if (!useSoundStore.getState().hover) return;
+      const target = e.target as Element | null;
+      const btn = target?.closest?.("button");
+      if (btn && btn !== lastHover) {
+        lastHover = btn;
+        playSound("hover");
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerover", onOver, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerover", onOver, true);
+    };
+  }, []);
+
+  // Tell the sound engine when a game session is active so it can mute itself.
+  useEffect(() => {
+    const sync = () => {
+      const s = useAppStore.getState().snapshot;
+      setGameActiveForSound(Boolean(s?.session || s?.active_game));
+    };
+    sync();
+    return useAppStore.subscribe(sync);
+  }, []);
+
   // Initial load: config, meta, first snapshot, history.
   useEffect(() => {
     let cancelled = false;
@@ -119,6 +161,11 @@ export default function App() {
       setSnapshot(s);
       setHistory((prev) => {
         if (prev.length && prev[prev.length - 1].ts >= s.ts) return prev;
+        // Ultra Lightweight Mode: keep fewer chart points to cut repaint work.
+        if (useThemeStore.getState().ultraLight && prev.length) {
+          const lastTs = prev[prev.length - 1].ts;
+          if (s.ts - lastTs < 3) return prev;
+        }
         return [...prev.slice(-299), pointFromSnapshot(s)];
       });
     };
@@ -133,6 +180,7 @@ export default function App() {
         unSnap = fnSnap;
         const fnEvent = await onGameEvent((ev) => {
           setEvent(ev);
+          playSound(ev.kind === "ended" ? "sessionEnd" : "sessionStart");
           const st = useAppStore.getState();
           if (st.config?.notifications !== false) {
             const tr = makeTranslator(langRef.current);
